@@ -38,11 +38,11 @@
       </nav>
 
       <div class="header-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="quick-zoom-btn">
+        <button type="button" class="btn btn-primary btn-sm" id="quick-zoom-btn" style="display: none;">
           Hızlı Zoom Linki
         </button>
         <button type="button" class="btn btn-secondary btn-sm" id="open-admin-btn">
-          Eğitmen Paneli
+          Eğitmen Girişi
         </button>
       </div>
     </div>
@@ -232,22 +232,53 @@
   </footer>
 
   <!-- ====================================================================
+       INSTRUCTOR PASSCODE GATE MODAL
+       ==================================================================== -->
+  <div class="modal-backdrop" id="admin-auth-modal" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title">
+    <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 id="admin-auth-title">Eğitmen Girişi</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-auth-btn">Kapat ✕</button>
+      </div>
+      <form id="admin-auth-form" class="modal-body" style="gap: 14px;">
+        <p style="margin: 0; font-size: 13.5px; color: var(--text-secondary);">
+          Bu alan sadece <strong>Tuncay Sevindik</strong> ve <strong>Mehmet Çağlar</strong> (eğitmen ekibi) içindir. Devam etmek için eğitmen parolasını girin.
+        </p>
+        <div class="form-field">
+          <label for="admin-passcode-input">Eğitmen Parolası</label>
+          <input type="password" class="input-control" id="admin-passcode-input" placeholder="Parolanızı girin..." autocomplete="current-password" required />
+        </div>
+        <div id="admin-auth-error" style="display: none; font-size: 12.5px; color: #ff7b7f; font-weight: 600;">
+          Parola hatalı. Lütfen tekrar deneyin.
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="cancel-auth-btn">İptal</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="submit-auth-btn">Giriş Yap</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================
        INSTRUCTOR ADMIN PANEL MODAL
        ==================================================================== -->
   <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
-          <h2 id="admin-modal-title">Eğitmen Yönetim Paneli — Hızlı Zoom &amp; İçerik Kontrolü</h2>
+          <h2 id="admin-modal-title">Eğitmen Yönetim Paneli — Hızlı Zoom &amp; Müfredat Kontrolü</h2>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="close-admin-btn">Kapat ✕</button>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="btn btn-ghost btn-sm" id="admin-logout-btn">Kilitle / Çıkış</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="close-admin-btn">Kapat ✕</button>
+        </div>
       </div>
 
       <div class="modal-tabs" role="tablist">
-        <button type="button" class="sub-tab active" data-admin-tab="zoom" id="admin-tab-zoom">Hızlı Zoom Değiştir (40 Dk)</button>
-        <button type="button" class="sub-tab" data-admin-tab="sessions" id="admin-tab-sessions">Ders Tekrarı &amp; Notlar</button>
-        <button type="button" class="sub-tab" data-admin-tab="assets" id="admin-tab-assets">Asset &amp; Uygulama Ekle</button>
-        <button type="button" class="sub-tab" data-admin-tab="publish" id="admin-tab-publish">Yayınla / JSON Dışa Aktar</button>
+        <button type="button" class="sub-tab active" data-admin-tab="zoom" id="admin-tab-zoom">Hızlı Zoom (40 Dk)</button>
+        <button type="button" class="sub-tab" data-admin-tab="sessions" id="admin-tab-sessions">Ders Başlıkları, Konular &amp; Notlar</button>
+        <button type="button" class="sub-tab" data-admin-tab="assets" id="admin-tab-assets">Asset &amp; Uygulama</button>
+        <button type="button" class="sub-tab" data-admin-tab="publish" id="admin-tab-publish">Parola &amp; Yayınla</button>
       </div>
 
       <div class="modal-body" id="admin-modal-body">
@@ -256,7 +287,7 @@
 
       <div class="modal-footer">
         <span style="font-size: 12px; color: var(--text-muted);">
-          Değişiklikler anında yansır. Tüm öğrencilerle paylaşmak için JSON indirip yayınlayın veya Uzak JSON URL kullanın.
+          Değişiklikler anında önizlenir. Herkesin görmesi için <code>course-data.json</code> indirip GitHub'a yükleyin.
         </span>
         <div style="display: flex; gap: 8px;">
           <button type="button" class="btn btn-secondary btn-sm" id="export-json-quick-btn">course-data.json İndir</button>

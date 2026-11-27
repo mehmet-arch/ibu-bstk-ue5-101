@@ -1,10 +1,15 @@
 /* ==========================================================================
    İBÜ BSTK — Unreal Engine 5 101 Education Portal
-   Zero-dependency Vanilla JavaScript with 40-Min Rapid Zoom Link Switcher
+   Zero-dependency Vanilla JavaScript
+   - Passcode-Protected Instructor Panel (SHA-256)
+   - 40-Min Rapid Zoom Link Switcher
+   - Full Curriculum (Titles, Topics, Agenda, Chapters, Shortcuts, Notes) Editor
    ========================================================================== */
 
-const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v2';
+const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v3';
 const STORAGE_CHECKS_KEY = 'ibu_bstk_ue5_101_checks_v2';
+const ADMIN_SESSION_KEY = 'ibu_bstk_ue5_101_admin_auth_v1';
+const DEFAULT_PASSWORD_HASH = '85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5';
 
 const state = {
   data: null,
@@ -19,10 +24,147 @@ const state = {
   livePreviewOverride: false,
   adminTab: 'zoom',
   adminSessionId: 'session-1',
+  pendingAdminTab: 'zoom',
   countdownTimer: null,
   pollTimer: null,
   lastZoomSignature: ''
 };
+
+/* ==========================================================================
+   Passcode Authentication (SHA-256 with Pure-JS Fallback)
+   ========================================================================== */
+function getExpectedPasswordHash() {
+  return state.data?.adminAuth?.passwordHash || DEFAULT_PASSWORD_HASH;
+}
+
+function isAdminAuthenticated() {
+  try {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === getExpectedPasswordHash();
+  } catch {
+    return false;
+  }
+}
+
+function setAdminAuthenticated(hash) {
+  try {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, hash);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function logoutAdmin() {
+  try {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {
+    // ignore
+  }
+  closeAdminModal();
+  renderAll();
+  showToast('Eğitmen oturumu kilitlendi.');
+}
+
+async function sha256Hex(message) {
+  if (window.crypto && window.crypto.subtle) {
+    const data = new TextEncoder().encode(message);
+    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return sha256Fallback(message);
+}
+
+// Pure-JS SHA-256 fallback for non-HTTPS local file:// environments
+function sha256Fallback(ascii) {
+  function rightRotate(value, amount) {
+    return (value >>> amount) | (value << (32 - amount));
+  }
+  const maxWord = Math.pow(2, 32);
+  let result = '';
+  const words = [];
+  const utf8 = unescape(encodeURIComponent(ascii));
+  const asciiBitLength = utf8.length * 8;
+  const hash = (sha256Fallback.h = sha256Fallback.h || []);
+  const k = (sha256Fallback.k = sha256Fallback.k || []);
+  let primeCounter = k.length;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  const h = hash.slice(0, 8);
+  const msg = utf8 + '\x80';
+  let padded = msg;
+  while ((padded.length % 64) - 56) padded += '\x00';
+  for (let i = 0; i < padded.length; i++) {
+    const j = padded.charCodeAt(i);
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+
+  for (let j = 0; j < words.length; ) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = h.slice(0);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15];
+      const w2 = w[i - 2];
+      const a = h[0];
+      const e = h[4];
+      const temp1 =
+        h[7] +
+        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+        ((e & h[5]) ^ (~e & h[6])) +
+        k[i] +
+        (w[i] =
+          i < 16
+            ? w[i]
+            : (w[i - 16] +
+                (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                w[i - 7] +
+                (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+              0);
+      const temp2 =
+        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+        ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+      h.unshift((temp1 + temp2) | 0);
+      h[4] = (h[4] + temp1) | 0;
+      h.pop();
+    }
+    for (let i = 0; i < 8; i++) h[i] = (h[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (h[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+function requestAdminAccess(targetTab = 'zoom') {
+  state.pendingAdminTab = targetTab;
+  if (isAdminAuthenticated()) {
+    state.adminTab = targetTab;
+    openAdminModal();
+    return;
+  }
+  const authModal = document.getElementById('admin-auth-modal');
+  const input = document.getElementById('admin-passcode-input');
+  const err = document.getElementById('admin-auth-error');
+  err.style.display = 'none';
+  input.value = '';
+  authModal.classList.add('open');
+  setTimeout(() => input.focus(), 50);
+}
+
+function closeAuthModal() {
+  document.getElementById('admin-auth-modal').classList.remove('open');
+}
 
 /* ==========================================================================
    Initialization
@@ -59,7 +201,10 @@ async function loadCourseData(forceFresh = false) {
 
   if (!state.data) return;
 
-  // Optional remote live Zoom JSON override (e.g. GitHub Gist raw URL)
+  if (!state.data.adminAuth) {
+    state.data.adminAuth = { passwordHash: DEFAULT_PASSWORD_HASH };
+  }
+
   await syncRemoteLiveZoom(false);
 
   if (state.data.sessions?.length) {
@@ -196,15 +341,39 @@ function bindGlobalEvents() {
     renderAssetsGrid();
   });
 
-  document.getElementById('quick-zoom-btn').addEventListener('click', () => {
-    state.adminTab = 'zoom';
-    openAdminModal();
-  });
-
-  document.getElementById('open-admin-btn').addEventListener('click', openAdminModal);
+  // Protected Instructor Entry Points
+  document.getElementById('quick-zoom-btn').addEventListener('click', () => requestAdminAccess('zoom'));
+  document.getElementById('open-admin-btn').addEventListener('click', () => requestAdminAccess(state.adminTab || 'zoom'));
+  document.getElementById('admin-logout-btn').addEventListener('click', logoutAdmin);
   document.getElementById('close-admin-btn').addEventListener('click', closeAdminModal);
   document.getElementById('admin-done-btn').addEventListener('click', closeAdminModal);
   document.getElementById('export-json-quick-btn').addEventListener('click', exportCourseDataJson);
+
+  // Passcode Gate Modal Events
+  document.getElementById('close-auth-btn').addEventListener('click', closeAuthModal);
+  document.getElementById('cancel-auth-btn').addEventListener('click', closeAuthModal);
+  document.getElementById('admin-auth-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'admin-auth-modal') closeAuthModal();
+  });
+
+  document.getElementById('admin-auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = document.getElementById('admin-passcode-input').value;
+    const hashed = await sha256Hex(raw);
+    const expected = getExpectedPasswordHash();
+    if (hashed === expected) {
+      setAdminAuthenticated(expected);
+      closeAuthModal();
+      state.adminTab = state.pendingAdminTab || 'zoom';
+      renderAll();
+      openAdminModal();
+      showToast('Eğitmen girişi başarılı.');
+    } else {
+      const err = document.getElementById('admin-auth-error');
+      err.style.display = 'block';
+      document.getElementById('admin-passcode-input').select();
+    }
+  });
 
   document.getElementById('admin-modal').addEventListener('click', (e) => {
     if (e.target.id === 'admin-modal') closeAdminModal();
@@ -221,7 +390,10 @@ function bindGlobalEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeAdminModal();
+    if (e.key === 'Escape') {
+      closeAuthModal();
+      closeAdminModal();
+    }
   });
 }
 
@@ -250,11 +422,17 @@ function renderAll() {
 
 function renderChrome() {
   const { course } = state.data;
+  const authed = isAdminAuthenticated();
+  const totalHours = state.data.sessions.reduce((sum, s) => sum + Number(s.durationHours || 0), 0);
+
   document.getElementById('header-club-name').textContent = course.clubName || 'İBÜ · Bilişim Sistemleri ve Teknolojileri Kulübü';
   document.getElementById('header-course-title').textContent = course.title;
   document.getElementById('header-course-meta').textContent =
-    `${state.data.sessions.length} Oturum × 2 Saat (18:00–20:00) · Başlangıç: ${formatDateTr(course.startDate)}`;
+    `${state.data.sessions.length} Oturum · ${totalHours} Saat (18:00–20:00) · Başlangıç: ${formatDateTr(course.startDate)}`;
   document.getElementById('course-subtitle-text').textContent = course.subtitle;
+
+  document.getElementById('quick-zoom-btn').style.display = authed ? '' : 'none';
+  document.getElementById('open-admin-btn').textContent = authed ? 'Eğitmen Paneli' : 'Eğitmen Girişi';
 
   const annBar = document.getElementById('announcement-bar');
   if (course.announcement && course.announcement.trim()) {
@@ -300,6 +478,7 @@ function renderLiveView() {
   const { liveConfig, course } = state.data;
   const activePart = getActiveZoomPart();
   const isLive = isSessionLiveNow();
+  const authed = isAdminAuthenticated();
   const viewport = document.getElementById('live-stage-viewport');
 
   document.getElementById('toggle-live-preview-btn').textContent = state.livePreviewOverride
@@ -332,9 +511,7 @@ function renderLiveView() {
           <a href="${escapeAttr(activePart.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-live">
             Zoom ile Canlı Derse Katıl (${escapeHtml(activePart.label)}) ↗
           </a>
-          <button type="button" class="btn btn-secondary" id="stage-quick-swap-btn">
-            Eğitmen: Linki Değiştir
-          </button>
+          ${authed ? `<button type="button" class="btn btn-secondary" id="stage-quick-swap-btn">Eğitmen: Linki Değiştir</button>` : ''}
         </div>
       </div>
     `;
@@ -346,10 +523,7 @@ function renderLiveView() {
       });
     });
 
-    document.getElementById('stage-quick-swap-btn')?.addEventListener('click', () => {
-      state.adminTab = 'zoom';
-      openAdminModal();
-    });
+    document.getElementById('stage-quick-swap-btn')?.addEventListener('click', () => requestAdminAccess('zoom'));
   } else {
     viewport.innerHTML = `
       <img src="assets/hero-ue5.jpg" alt="Unreal Engine 5 Lumen sahne önizlemesi" class="stage-hero-img" />
@@ -361,7 +535,7 @@ function renderLiveView() {
 
         <div class="stage-bottom">
           <div>
-            <div class="stage-session-label">Oturum 0${session.number} / 0${state.data.sessions.length} · 2 Saat (3 × 40 Dk Zoom Parçası)</div>
+            <div class="stage-session-label">Oturum 0${session.number} / 0${state.data.sessions.length} · ${session.durationHours} Saat (3 × 40 Dk Zoom Parçası)</div>
             <h2 class="stage-title">${escapeHtml(session.title)}</h2>
           </div>
 
@@ -400,7 +574,7 @@ function renderLiveView() {
         <span class="zoom-parts-title">Zoom 40 Dakika Parça Bağlantıları (18:00 – 20:00)</span>
         <span class="zoom-parts-sub" style="margin-left: 8px;">· 20 sn'de bir otomatik kontrol edilir</span>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm" id="bar-edit-zoom-btn">Linkleri Düzenle</button>
+      ${authed ? `<button type="button" class="btn btn-ghost btn-sm" id="bar-edit-zoom-btn">Linkleri Düzenle</button>` : ''}
     </div>
     <div class="zoom-parts-grid">
       ${parts
@@ -427,10 +601,7 @@ function renderLiveView() {
     </div>
   `;
 
-  document.getElementById('bar-edit-zoom-btn')?.addEventListener('click', () => {
-    state.adminTab = 'zoom';
-    openAdminModal();
-  });
+  document.getElementById('bar-edit-zoom-btn')?.addEventListener('click', () => requestAdminAccess('zoom'));
 
   partsBar.querySelectorAll('[data-copy-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -446,8 +617,7 @@ function renderLiveView() {
   `;
 
   // Instructors card
-  const instEl = document.getElementById('live-instructors-list');
-  instEl.innerHTML = (course.instructors || [])
+  document.getElementById('live-instructors-list').innerHTML = (course.instructors || [])
     .map(
       (inst) => `
       <div class="instructor-row">
@@ -492,7 +662,7 @@ function renderLiveView() {
         .join('')
     : '<p style="font-size: 13px; color: var(--text-muted); margin: 0;">Bu oturum için ek dosya yok.</p>';
 
-  // 6-Session Schedule Strip
+  // Schedule Strip
   const totalHrs = state.data.sessions.reduce((sum, s) => sum + Number(s.durationHours || 0), 0);
   document.getElementById('schedule-summary-meta').textContent =
     `${state.data.sessions.length} Oturum · 18:00 – 20:00 · Toplam ${totalHrs} Saat`;
@@ -618,8 +788,7 @@ function renderLessonsView() {
   document.getElementById('download-notes-md-btn')?.addEventListener('click', () => downloadMarkdownNotes(active));
   document.getElementById('open-admin-for-replay-btn')?.addEventListener('click', () => {
     state.adminSessionId = active.id;
-    state.adminTab = 'sessions';
-    openAdminModal();
+    requestAdminAccess('sessions');
   });
 
   detail.querySelectorAll('[data-chapter-time]').forEach((btn) => {
@@ -714,16 +883,15 @@ function renderLessonSubtabContent(session, linkedAssets) {
 
 function buildReplayPlayerHtml(session) {
   const url = (session.replayUrl || '').trim();
+  const authed = isAdminAuthenticated();
   if (!url) {
     return `
       <div class="replay-player">
         <div class="replay-empty">
           <span class="badge badge-upcoming" style="margin-bottom: 12px;">Kayıt Planlandı</span>
           <h4>Ders Tekrarı Yayınlanmayı Bekliyor</h4>
-          <p>${formatDateTr(session.date)} (18:00–20:00) canlı Zoom dersi tamamlandıktan sonra ders kaydı burada izlenebilir olacak.</p>
-          <button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn">
-            Eğitmen: Video Kayıt Linki Ekle
-          </button>
+          <p>${formatDateTr(session.date)} (${session.startTime}–${session.endTime}) canlı Zoom dersi tamamlandıktan sonra ders kaydı burada izlenebilir olacak.</p>
+          ${authed ? `<button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn">Eğitmen: Video Kayıt Linki Ekle</button>` : ''}
         </div>
       </div>
     `;
@@ -832,7 +1000,7 @@ function renderAssetsGrid() {
   grid.querySelectorAll('[data-placeholder-link="true"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
-      showToast('Bu dosya için Eğitmen Panelinden Google Drive / Mega linkinizi ekleyebilirsiniz.');
+      showToast('Bu dosya ders öncesinde eğitmenler tarafından paylaşılacaktır.');
     });
   });
 }
@@ -868,9 +1036,13 @@ function renderAssetCardHtml(a) {
 }
 
 /* ==========================================================================
-   INSTRUCTOR ADMIN PANEL (RAPID 40-MIN ZOOM SWITCHER)
+   INSTRUCTOR ADMIN PANEL (PASSCODE-GATED)
    ========================================================================== */
 function openAdminModal() {
+  if (!isAdminAuthenticated()) {
+    requestAdminAccess(state.adminTab || 'zoom');
+    return;
+  }
   document.getElementById('admin-modal').classList.add('open');
   document.querySelectorAll('[data-admin-tab]').forEach((t) =>
     t.classList.toggle('active', t.dataset.adminTab === state.adminTab)
@@ -894,6 +1066,22 @@ function parseZoomUrl(url) {
   return result;
 }
 
+function formatPairsToText(list, keyA, keyB) {
+  return (list || []).map((item) => `${item[keyA] || ''} | ${item[keyB] || ''}`).join('\n');
+}
+
+function parseTextToPairs(text, keyA, keyB) {
+  return String(text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf('|');
+      if (idx === -1) return { [keyA]: '', [keyB]: line };
+      return { [keyA]: line.slice(0, idx).trim(), [keyB]: line.slice(idx + 1).trim() };
+    });
+}
+
 function renderAdminBody() {
   const body = document.getElementById('admin-modal-body');
 
@@ -904,7 +1092,7 @@ function renderAdminBody() {
 
     body.innerHTML = `
       <div class="help-note">
-        <strong>40 Dakika Hızlı Geçiş Modu:</strong> Yeni bir Zoom linki yapıştırdığınızda Toplantı ID ve Parola otomatik ayrıştırılır. İsterseniz ders başlamadan 3 parçanın linkini önceden girin, isterseniz 5 dakikalık arada tek tıkla <strong>Aktif Parçayı</strong> değiştirip yayınlayın.
+        <strong>40 Dakika Hızlı Geçiş Modu:</strong> Yeni bir Zoom linki yapıştırdığınızda Toplantı ID ve Parola otomatik ayrıştırılır. 3 parçanın linkini ders öncesi girebilir veya 5 dakikalık arada tek tıkla <strong>Sonraki 40 Dk Parçaya</strong> geçebilirsiniz.
       </div>
 
       <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
@@ -952,7 +1140,7 @@ function renderAdminBody() {
           </select>
         </div>
         <div class="form-field">
-          <label for="adm-remote-json">Uzak Canlı Zoom JSON URL (Opsiyonel — GitHub Gist vb.)</label>
+          <label for="adm-remote-json">Uzak Canlı Zoom JSON URL (Opsiyonel — GitHub Gist)</label>
           <input class="input-control" id="adm-remote-json" value="${escapeAttr(liveConfig.remoteLiveJsonUrl || '')}" placeholder="https://gist.githubusercontent.com/.../raw/zoom.json" />
         </div>
         <div class="form-field full">
@@ -994,7 +1182,7 @@ function renderAdminBody() {
       }
       saveCourseData();
       renderAll();
-      showToast(`${parts[idx].label} Zoom bağlantısı aktif edildi.`);
+      showToast(`${parts[idx].label} Zoom bağlantısı güncellendi.`);
     });
 
     document.getElementById('qz-next-part-btn').addEventListener('click', () => {
@@ -1015,27 +1203,32 @@ function renderAdminBody() {
     state.adminSessionId = current.id;
 
     body.innerHTML = `
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
+        <select class="input-control" id="adm-pick-session" style="flex: 1; min-width: 240px;">
+          ${sessions.map((s) => `<option value="${escapeAttr(s.id)}" ${s.id === current.id ? 'selected' : ''}>Oturum 0${s.number} — ${escapeHtml(s.title)}</option>`).join('')}
+        </select>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="adm-add-session-btn">+ Yeni Ders Ekle</button>
+          ${sessions.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" id="adm-del-session-btn">Oturumu Sil</button>` : ''}
+        </div>
+      </div>
+
       <div class="form-grid">
         <div class="form-field full">
-          <label for="adm-pick-session">Düzenlenecek Oturum</label>
-          <select class="input-control" id="adm-pick-session">
-            ${sessions.map((s) => `<option value="${escapeAttr(s.id)}" ${s.id === current.id ? 'selected' : ''}>Oturum 0${s.number} — ${escapeHtml(s.title)}</option>`).join('')}
-          </select>
+          <label for="adm-sess-title">Ders Başlığı</label>
+          <input class="input-control" id="adm-sess-title" value="${escapeAttr(current.title)}" />
         </div>
         <div class="form-field full">
-          <label for="adm-sess-title">Oturum Başlığı</label>
-          <input class="input-control" id="adm-sess-title" value="${escapeAttr(current.title)}" />
+          <label for="adm-sess-summary">Ders Konu Özeti / Açıklaması</label>
+          <input class="input-control" id="adm-sess-summary" value="${escapeAttr(current.summary || '')}" />
         </div>
         <div class="form-field">
           <label for="adm-sess-date">Tarih (YYYY-AA-GG)</label>
           <input type="date" class="input-control" id="adm-sess-date" value="${escapeAttr(current.date)}" />
         </div>
         <div class="form-field">
-          <label for="adm-sess-status">Durum</label>
-          <select class="input-control" id="adm-sess-status">
-            <option value="upcoming" ${current.status === 'upcoming' ? 'selected' : ''}>Planlandı</option>
-            <option value="recorded" ${current.status === 'recorded' ? 'selected' : ''}>Kayıt Yayında</option>
-          </select>
+          <label for="adm-sess-hours">Süre (Saat)</label>
+          <input type="number" min="1" max="12" step="0.5" class="input-control" id="adm-sess-hours" value="${escapeAttr(current.durationHours || 2)}" />
         </div>
         <div class="form-field">
           <label for="adm-sess-start">Başlangıç Saati</label>
@@ -1046,8 +1239,20 @@ function renderAdminBody() {
           <input type="time" class="input-control" id="adm-sess-end" value="${escapeAttr(current.endTime)}" />
         </div>
         <div class="form-field full">
+          <label for="adm-sess-agenda">Ders Konuları / Oturum Akışı (Her satır: SAAT | KONU)</label>
+          <textarea class="input-control" id="adm-sess-agenda" style="min-height: 115px;">${escapeHtml(formatPairsToText(current.agenda, 'time', 'topic'))}</textarea>
+        </div>
+        <div class="form-field full">
           <label for="adm-sess-replay">Ders Tekrarı Video Linki (YouTube, Vimeo, Google Drive veya MP4)</label>
           <input class="input-control" id="adm-sess-replay" value="${escapeAttr(current.replayUrl || '')}" placeholder="https://www.youtube.com/watch?v=..." />
+        </div>
+        <div class="form-field">
+          <label for="adm-sess-chapters">Video Zaman Damgaları (Her satır: 00:00 | Bölüm Başlığı)</label>
+          <textarea class="input-control" id="adm-sess-chapters" style="min-height: 95px;">${escapeHtml(formatPairsToText(current.chapters, 'time', 'title'))}</textarea>
+        </div>
+        <div class="form-field">
+          <label for="adm-sess-shortcuts">UE5 Kısayollar (Her satır: TUŞ | Açıklama)</label>
+          <textarea class="input-control" id="adm-sess-shortcuts" style="min-height: 95px;">${escapeHtml(formatPairsToText(current.shortcuts, 'keys', 'desc'))}</textarea>
         </div>
         <div class="form-field full">
           <label for="adm-sess-notes">Ders Notları (Markdown destekli)</label>
@@ -1055,7 +1260,7 @@ function renderAdminBody() {
         </div>
       </div>
       <div>
-        <button type="button" class="btn btn-primary" id="adm-save-session-btn">Oturumu Güncelle</button>
+        <button type="button" class="btn btn-primary" id="adm-save-session-btn">Ders Başlığı, Konular &amp; Notları Kaydet</button>
       </div>
     `;
 
@@ -1064,17 +1269,70 @@ function renderAdminBody() {
       renderAdminBody();
     });
 
+    document.getElementById('adm-add-session-btn').addEventListener('click', () => {
+      const nextNum = sessions.length + 1;
+      const newSession = {
+        id: `session-${Date.now()}`,
+        number: nextNum,
+        title: `Yeni Ders ${nextNum} — Konu Başlığı`,
+        date: '2026-12-25',
+        startTime: '18:00',
+        endTime: '20:00',
+        durationHours: 2,
+        status: 'upcoming',
+        summary: 'Bu oturumun konu özetini buradan düzenleyebilirsiniz.',
+        agenda: [
+          { time: '18:00', topic: '1. Parça (40 dk): Konu girişi' },
+          { time: '18:45', topic: '2. Parça (40 dk): Uygulama' },
+          { time: '19:30', topic: '3. Parça (30 dk): Soru-Cevap' }
+        ],
+        replayUrl: '',
+        replayDuration: '02:00:00',
+        chapters: [{ time: '00:00', title: '1. Parça: Giriş' }],
+        shortcuts: [],
+        notes: `## ${nextNum}. Oturum Ders Notları\n\nDers notlarını buraya ekleyin.`,
+        assetIds: []
+      };
+      sessions.push(newSession);
+      state.adminSessionId = newSession.id;
+      saveCourseData();
+      renderAll();
+      renderAdminBody();
+      showToast(`Oturum 0${nextNum} eklendi.`);
+    });
+
+    document.getElementById('adm-del-session-btn')?.addEventListener('click', () => {
+      if (sessions.length <= 1) return;
+      state.data.sessions = sessions.filter((s) => s.id !== current.id);
+      state.data.sessions.forEach((s, idx) => { s.number = idx + 1; });
+      state.adminSessionId = state.data.sessions[0].id;
+      state.selectedLessonId = state.data.sessions[0].id;
+      if (state.data.liveConfig.activeSessionId === current.id) {
+        state.data.liveConfig.activeSessionId = state.data.sessions[0].id;
+      }
+      saveCourseData();
+      renderAll();
+      renderAdminBody();
+      showToast('Oturum silindi.');
+    });
+
     document.getElementById('adm-save-session-btn').addEventListener('click', () => {
       current.title = document.getElementById('adm-sess-title').value.trim() || current.title;
+      current.summary = document.getElementById('adm-sess-summary').value.trim();
       current.date = document.getElementById('adm-sess-date').value || current.date;
+      current.durationHours = Number(document.getElementById('adm-sess-hours').value) || 2;
       current.startTime = document.getElementById('adm-sess-start').value || current.startTime;
       current.endTime = document.getElementById('adm-sess-end').value || current.endTime;
+      current.agenda = parseTextToPairs(document.getElementById('adm-sess-agenda').value, 'time', 'topic');
+      current.chapters = parseTextToPairs(document.getElementById('adm-sess-chapters').value, 'time', 'title');
+      current.shortcuts = parseTextToPairs(document.getElementById('adm-sess-shortcuts').value, 'keys', 'desc');
       current.replayUrl = document.getElementById('adm-sess-replay').value.trim();
-      current.status = current.replayUrl ? 'recorded' : document.getElementById('adm-sess-status').value;
+      current.status = current.replayUrl ? 'recorded' : 'upcoming';
       current.notes = document.getElementById('adm-sess-notes').value;
       saveCourseData();
       renderAll();
-      showToast(`Oturum 0${current.number} güncellendi.`);
+      renderAdminBody();
+      showToast(`Oturum 0${current.number} başarıyla güncellendi.`);
     });
     return;
   }
@@ -1187,13 +1445,32 @@ function renderAdminBody() {
     return;
   }
 
-  // Publish tab
+  // Parola & Publish tab
   body.innerHTML = `
-    <div class="help-note">
-      <strong>40 Dk Zoom Linklerini Siteyi Tekrar Deploy Etmeden Güncelleme:</strong><br/>
-      1) Ücretsiz bir <strong>GitHub Gist</strong> açıp içine sadece <code>liveConfig</code> JSON'unu koyun ve Raw URL'sini <em>Hızlı Zoom Değiştir → Uzak Canlı Zoom JSON URL</em> alanına yazın.<br/>
-      2) Ders sırasında 40 dk dolduğunda sadece Gist içindeki Zoom linkini değiştirmeniz yeterli; tüm öğrencilerin ekranı 20 saniye içinde otomatik güncellenir!
+    <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
+      <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 10px;">Eğitmen Parolasını Değiştir</div>
+      <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--text-secondary);">
+        Parola <code>course-data.json</code> içinde düz metin değil <strong>SHA-256 özeti (hash)</strong> olarak saklanır. Yeni parola belirledikten sonra <strong>course-data.json İndir</strong> ile GitHub'a yüklemeyi unutmayın.
+      </p>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="adm-new-pass1">Yeni Eğitmen Parolası</label>
+          <input type="password" class="input-control" id="adm-new-pass1" placeholder="En az 6 karakter" />
+        </div>
+        <div class="form-field">
+          <label for="adm-new-pass2">Yeni Parola (Tekrar)</label>
+          <input type="password" class="input-control" id="adm-new-pass2" placeholder="Parolayı doğrulayın" />
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <button type="button" class="btn btn-primary btn-sm" id="adm-change-pass-btn">Parolayı Güncelle</button>
+      </div>
     </div>
+
+    <div class="help-note">
+      <strong>Yayınlama:</strong> Yaptığınız ders başlığı, konu, Zoom linki ve parola değişikliklerini tüm öğrencilerin görmesi için <strong>Tam course-data.json İndir</strong> butonuna basıp GitHub deponuzdaki <code>course-data.json</code> dosyasıyla değiştirin.
+    </div>
+
     <div style="display: flex; flex-wrap: wrap; gap: 10px;">
       <button type="button" class="btn btn-primary" id="adm-export-json-btn">Tam course-data.json İndir</button>
       <button type="button" class="btn btn-secondary" id="adm-copy-live-json-btn">Sadece Zoom JSON Kopyala (Gist İçin)</button>
@@ -1205,11 +1482,25 @@ function renderAdminBody() {
     </div>
   `;
 
+  document.getElementById('adm-change-pass-btn').addEventListener('click', async () => {
+    const p1 = document.getElementById('adm-new-pass1').value;
+    const p2 = document.getElementById('adm-new-pass2').value;
+    if (p1.length < 6) return showToast('Parola en az 6 karakter olmalıdır.');
+    if (p1 !== p2) return showToast('Girilen parolalar eşleşmiyor.');
+    const newHash = await sha256Hex(p1);
+    state.data.adminAuth = { passwordHash: newHash };
+    saveCourseData();
+    setAdminAuthenticated(newHash);
+    document.getElementById('adm-new-pass1').value = '';
+    document.getElementById('adm-new-pass2').value = '';
+    showToast('Eğitmen parolası güncellendi! Yayınlamak için course-data.json dosyasını indirip GitHub\'a yükleyin.');
+  });
+
   document.getElementById('adm-export-json-btn').addEventListener('click', exportCourseDataJson);
   document.getElementById('adm-copy-live-json-btn').addEventListener('click', () => {
     const snippet = JSON.stringify({ liveConfig: state.data.liveConfig }, null, 2);
     navigator.clipboard?.writeText(snippet);
-    showToast('Sadece Zoom liveConfig JSON panoya kopyalandı (GitHub Gist için hazır).');
+    showToast('Sadece Zoom liveConfig JSON panoya kopyalandı.');
   });
 
   document.getElementById('adm-import-json-input').addEventListener('change', (e) => {

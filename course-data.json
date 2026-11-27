@@ -23,6 +23,9 @@
     "startDate": "2026-12-11",
     "announcement": "11 Aralık'ta başlayan 6 oturumluk (18:00–20:00) UE5 101 kulüp eğitimimiz Zoom üzerinden yapılacaktır. Ücretsiz Zoom 40 dk sınırı nedeniyle her ders 3 parça halinde ilerleyecektir; aktif Zoom linki bu ekrandan anlık güncellenir."
   },
+  "adminAuth": {
+    "passwordHash": "85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5"
+  },
   "liveConfig": {
     "mode": "scheduled",
     "activeSessionId": "session-1",
