@@ -1,0 +1,391 @@
+{
+  "course": {
+    "clubName": "İstanbul Beykent Üniversitesi · Bilişim Sistemleri ve Teknolojileri Kulübü",
+    "clubShort": "İBÜ · BSTK",
+    "logoPath": "assets/club-logo.png",
+    "title": "Unreal Engine 5 — 101",
+    "subtitle": "Sıfırdan Gerçek Zamanlı 3D Sahne, Lumen Aydınlatma ve Blueprint Temelleri",
+    "instructors": [
+      {
+        "name": "Tuncay Sevindik",
+        "role": "Bölüm Başkanı & Eğitmen",
+        "tag": "Akademik Eğitmen"
+      },
+      {
+        "name": "Mehmet Çağlar",
+        "role": "Öğrenci Eğitmen · BSTK",
+        "tag": "Kulüp Eğitmeni"
+      }
+    ],
+    "totalHours": 12,
+    "sessionCount": 6,
+    "sessionHours": 2,
+    "startDate": "2026-12-11",
+    "announcement": "11 Aralık'ta başlayan 6 oturumluk (18:00–20:00) UE5 101 kulüp eğitimimiz Zoom üzerinden yapılacaktır. Ücretsiz Zoom 40 dk sınırı nedeniyle her ders 3 parça halinde ilerleyecektir; aktif Zoom linki bu ekrandan anlık güncellenir."
+  },
+  "liveConfig": {
+    "mode": "scheduled",
+    "activeSessionId": "session-1",
+    "activePartIndex": 0,
+    "platform": "zoom",
+    "autoRefreshSeconds": 20,
+    "remoteLiveJsonUrl": "",
+    "liveNote": "Zoom ücretsiz hesap 40 dakika sınırı nedeniyle her 2 saatlik ders 3 parça halinde yapılır. Oturum kapandığında 5 dakika içinde aşağıdaki sıradaki parça linkine geçebilirsiniz.",
+    "zoomParts": [
+      {
+        "part": 1,
+        "label": "1. Parça",
+        "timeRange": "18:00 – 18:40",
+        "durationMin": 40,
+        "url": "https://zoom.us/j/89102451101?pwd=UE5101PART1",
+        "meetingId": "891 0245 1101",
+        "passcode": "UE5101",
+        "status": "active"
+      },
+      {
+        "part": 2,
+        "label": "2. Parça",
+        "timeRange": "18:45 – 19:25",
+        "durationMin": 40,
+        "url": "https://zoom.us/j/89102451102?pwd=UE5101PART2",
+        "meetingId": "891 0245 1102",
+        "passcode": "UE5101",
+        "status": "upcoming"
+      },
+      {
+        "part": 3,
+        "label": "3. Parça",
+        "timeRange": "19:30 – 20:00",
+        "durationMin": 30,
+        "url": "https://zoom.us/j/89102451103?pwd=UE5101PART3",
+        "meetingId": "891 0245 1103",
+        "passcode": "UE5101",
+        "status": "upcoming"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "id": "session-1",
+      "number": 1,
+      "title": "UE5 Arayüz, Proje Mimarisi ve Viewport Temelleri",
+      "date": "2026-12-11",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "durationHours": 2,
+      "status": "upcoming",
+      "summary": "Unreal Engine 5 proje şablonlarını tanıyor, editor arayüzünü kişiselleştiriyor, Viewport navigasyonu ve temel klasör yapısını kuruyoruz.",
+      "agenda": [
+        { "time": "18:00", "topic": "1. Parça (40 dk): Açılış, kulüp tanıtımı ve UE5 kurulum kontrolü" },
+        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "18:45", "topic": "2. Parça (40 dk): Proje oluşturma, Outliner, Details & Content Drawer" },
+        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "19:30", "topic": "3. Parça (30 dk): Viewport kamera kontrolü, dönüşüm araçları ve soru-cevap" }
+      ],
+      "replayUrl": "",
+      "replayDuration": "02:00:00",
+      "chapters": [
+        { "time": "00:00", "title": "1. Parça: Açılış ve 12 Saatlik Yol Haritası" },
+        { "time": "38:00", "title": "2. Parça: Project Browser ve Klasör Mimarisi" },
+        { "time": "01:18:00", "title": "3. Parça: Viewport Kısayolları ve İlk Sahne" }
+      ],
+      "shortcuts": [
+        { "keys": "Sağ Tık + W A S D", "desc": "Viewport içinde uçuş (fly) navigasyonu" },
+        { "keys": "Sağ Tık + Scroll", "desc": "Kamera hareket hızını anlık artır / azalt" },
+        { "keys": "W / E / R", "desc": "Taşı (Move) / Döndür (Rotate) / Ölçekle (Scale)" },
+        { "keys": "F", "desc": "Seçili nesneye odaklan (Focus)" },
+        { "keys": "G", "desc": "Game View (Editör ikonlarını gizle/göster)" },
+        { "keys": "Ctrl + Space", "desc": "Content Drawer aç / kapat" }
+      ],
+      "notes": "## 1. Oturum Ders Notları\n\n### Proje Oluşturma Kuralları\nUnreal Engine 5 projelerinde dosya yollarının **Türkçe karakter ve boşluk içermemesi** paketleme aşamasında hata almamak için kritiktir.\n- Önerilen klasör yolu: `D:/UE5_Projeler/IBU_UE5_101`\n- Şablon: **Games → Third Person** (Blueprint, Starter Content açık, Maximum Quality)\n\n### Temel Editor Panelleri\n- **Viewport**: 3D sahnenin gerçek zamanlı görüntülendiği ana çalışma alanı.\n- **Outliner**: Sahnedeki tüm Aktörlerin (ışık, mesh, kamera, ses) hiyerarşik listesi.\n- **Details**: Seçili aktörün konum, materyal, fizik ve render özellikleri.\n- **Content Drawer**: Projenin tüm assetlerinin bulunduğu varlık yöneticisi (`Ctrl + Space`).\n\n> **Ders Ödevi:** Bir sonraki derse kadar klasör yapısını (`/Content/_Main/Maps`, `Assets`, `Materials`, `Blueprints`) hazırlayıp kaydedin.",
+      "assetIds": ["asset-ue5", "asset-fab", "asset-starter"]
+    },
+    {
+      "id": "session-2",
+      "number": 2,
+      "title": "Level Design, Sahne Bloklama (Greyboxing) ve Modeling Mode",
+      "date": "2026-12-14",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "durationHours": 2,
+      "status": "upcoming",
+      "summary": "Ölçek ve oran mantığını kavrayarak UE5 Modeling Tools ile sıfırdan oynanabilir sahne taslağımızı (greybox) inşa ediyoruz.",
+      "agenda": [
+        { "time": "18:00", "topic": "1. Parça (40 dk): Level Design ilkeleri, insan ölçeği ve grid snap" },
+        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "18:45", "topic": "2. Parça (40 dk): UE5 Modeling Mode ile duvar, sütun ve avlu bloklama" },
+        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "19:30", "topic": "3. Parça (30 dk): Play in Editor (Alt+P) testi ve oyuncu akış kontrolü" }
+      ],
+      "replayUrl": "",
+      "replayDuration": "02:00:00",
+      "chapters": [
+        { "time": "00:00", "title": "1. Parça: Ölçek, Oran ve Grid Snap Ayarları" },
+        { "time": "40:00", "title": "2. Parça: Modeling Mode & PolyGroup Edit" },
+        { "time": "01:20:00", "title": "3. Parça: Oynanabilirlik Testi ve İyileştirme" }
+      ],
+      "shortcuts": [
+        { "keys": "Shift + 5", "desc": "Modeling Mode (Modelleme Modu) aç" },
+        { "keys": "Shift + 1", "desc": "Selection Mode (Seçim Modu) dön" },
+        { "keys": "End", "desc": "Seçili nesneyi altındaki zemine tam oturt" },
+        { "keys": "Alt + Sürükle", "desc": "Seçili aktörün hızlı kopyasını oluştur" },
+        { "keys": "Alt + P", "desc": "Sahneyi Viewport içinde oynat (Play)" }
+      ],
+      "notes": "## 2. Oturum Ders Notları\n\n### Ölçek ve Grid Mantığı\nUnreal Engine'de `1 birim = 1 cm` olarak hesaplanır.\n- Standart karakter boyu: **180 cm**\n- Standart kapı yüksekliği: **220 – 240 cm**, genişliği **110 – 140 cm**\n- Konum Grid Snap değerini bloklama aşamasında `10` veya `50` olarak tutmak duvar birleşimlerini pürüzsüzleştirir.\n\n### Modeling Mode İpuçları\n- `Box`, `PolyExtrude` ve `Boolean` araçları ile dış yazılıma ihtiyaç duymadan mimari hacimler oluşturabilirsiniz.\n- Oluşturduğunuz mesh'leri mutlaka `/Content/_Main/Assets/Greybox` klasöründe düzenli saklayın.",
+      "assetIds": ["asset-starter", "asset-arch-pack"]
+    },
+    {
+      "id": "session-3",
+      "number": 3,
+      "title": "Fab / Quixel Megascans ve Lumen Gerçek Zamanlı Aydınlatma",
+      "date": "2026-12-16",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "durationHours": 2,
+      "status": "upcoming",
+      "summary": "Sahnemize Fab / Quixel Megascans ile foto-gerçekçi 3D varlıklar aktarıyor, Lumen Global Illumination ve atmosfer araçlarıyla sinematik ışık kuruyoruz.",
+      "agenda": [
+        { "time": "18:00", "topic": "1. Parça (40 dk): Fab eklentisi ile Megascans asset indirme ve yerleştirme" },
+        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "18:45", "topic": "2. Parça (40 dk): Directional Light, Sky Atmosphere, Sky Light & Volumetric Fog" },
+        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "19:30", "topic": "3. Parça (30 dk): Lumen GI ayarları ve Post Process Volume (Exposure)" }
+      ],
+      "replayUrl": "",
+      "replayDuration": "02:00:00",
+      "chapters": [
+        { "time": "00:00", "title": "1. Parça: Fab / Quixel Megascans Entegrasyonu" },
+        { "time": "40:00", "title": "2. Parça: Güneş, Gökyüzü ve Hacimsel Sis" },
+        { "time": "01:20:00", "title": "3. Parça: Lumen Yansıma ve Post Process Tonlama" }
+      ],
+      "shortcuts": [
+        { "keys": "Ctrl + L + Mouse", "desc": "Güneş (Directional Light) açısını canlı döndür" },
+        { "keys": "Alt + 4", "desc": "Lit (Işıklandırılmış) görünüm modu" },
+        { "keys": "Alt + 3", "desc": "Unlit (Işıksız) görünüm modu" },
+        { "keys": "Alt + 2", "desc": "Wireframe (Tel kafes) görünüm modu" }
+      ],
+      "notes": "## 3. Oturum Ders Notları\n\n### Temel Dış Mekan Işık Seti\n1. **Directional Light** — Ana güneş kaynağı (`Atmosphere Sun Light` açık)\n2. **Sky Atmosphere** — Fiziksel gökyüzü saçılımı\n3. **Sky Light** — Gölgeleri dolduran çevresel ışık (`Real Time Capture` açık)\n4. **Exponential Height Fog** — Derinlik ve ışık huzmeleri (`Volumetric Fog` açık)\n5. **Post Process Volume** — `Infinite Extent (Unbound)` açık, dengeli Exposure ayarları.\n\n> **İpucu:** `Ctrl + L` tuşlarına basılı tutup fareyi hareket ettirerek güneş açısını anlık değiştirip en dramatik gölge kompozisyonunu yakalayabilirsiniz.",
+      "assetIds": ["asset-fab", "asset-arch-pack", "asset-hdri"]
+    },
+    {
+      "id": "session-4",
+      "number": 4,
+      "title": "Nanite Geometri, PBR Materyal Editörü ve Çevre Detayları",
+      "date": "2026-12-18",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "durationHours": 2,
+      "status": "upcoming",
+      "summary": "Yüksek poligonlu Nanite modellerin performans mantığını öğreniyor, PBR Master Material ve Material Instance oluşturarak yüzeyleri gerçekçileştiriyoruz.",
+      "agenda": [
+        { "time": "18:00", "topic": "1. Parça (40 dk): Nanite çalışma mantığı ve görselleştirme analizi" },
+        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "18:45", "topic": "2. Parça (40 dk): Material Graph, PBR kanalları ve Master Material kurulumu" },
+        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "19:30", "topic": "3. Parça (30 dk): Material Instance varyasyonları ve Foliage boyama" }
+      ],
+      "replayUrl": "",
+      "replayDuration": "02:00:00",
+      "chapters": [
+        { "time": "00:00", "title": "1. Parça: Nanite Triangles & Overview" },
+        { "time": "40:00", "title": "2. Parça: PBR Materyal Düğümleri (Base, Roughness, Normal)" },
+        { "time": "01:20:00", "title": "3. Parça: Material Instance ve Foliage Araçları" }
+      ],
+      "shortcuts": [
+        { "keys": "1 + Sol Tık", "desc": "Material Editor'de Constant düğümü ekle" },
+        { "keys": "3 + Sol Tık", "desc": "Constant3Vector (Renk) düğümü ekle" },
+        { "keys": "M + Sol Tık", "desc": "Multiply (Çarpma) düğümü ekle" },
+        { "keys": "T + Sol Tık", "desc": "Texture Sample düğümü ekle" },
+        { "keys": "U + Sol Tık", "desc": "Texture Coordinate (Tiling) ekle" }
+      ],
+      "notes": "## 4. Oturum Ders Notları\n\n### Master Material & Material Instance\nHer yüzey için sıfırdan materyal derlemek yerine tek bir **Master Material (`M_Master_Surface`)** hazırlayıp doku, parlaklık ve tiling değerlerini parametreye çeviririz. Sağ tık → **Create Material Instance** ile compile beklemeden anlık malzeme üretiriz.\n\n### PBR Temel Kuralları\n- **Metallic**: Metal olmayan yüzeyler `0`, saf metaller `1`.\n- **Roughness**: `0` ayna gibi parlak, `1` tamamen mat yüzey.\n- **Normal Map**: sRGB seçeneği kapalı olmalıdır.",
+      "assetIds": ["asset-pbr-pack", "asset-arch-pack"]
+    },
+    {
+      "id": "session-5",
+      "number": 5,
+      "title": "Blueprint Görsel Programlamaya Giriş ve Etkileşimli Sistemler",
+      "date": "2026-12-21",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "durationHours": 2,
+      "status": "upcoming",
+      "summary": "Kod yazmadan Blueprint mantığını öğreniyor; Trigger Box, Timeline ve değişkenlerle etkileşimli kapı ve sensörlü ışık sistemleri geliştiriyoruz.",
+      "agenda": [
+        { "time": "18:00", "topic": "1. Parça (40 dk): Blueprint Class türleri, Event, Variable ve Node akışı" },
+        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "18:45", "topic": "2. Parça (40 dk): Uygulama — Trigger Box + Timeline ile otomatik kapı" },
+        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "19:30", "topic": "3. Parça (30 dk): Etkileşimli meşale/ışık açma ve temel ses tetikleme" }
+      ],
+      "replayUrl": "",
+      "replayDuration": "02:00:00",
+      "chapters": [
+        { "time": "00:00", "title": "1. Parça: Blueprint Event Graph Temelleri" },
+        { "time": "40:00", "title": "2. Parça: BP_InteractiveDoor Uygulaması" },
+        { "time": "01:20:00", "title": "3. Parça: Yakınlık Sensörlü Işık ve Ses" }
+      ],
+      "shortcuts": [
+        { "keys": "B + Sol Tık", "desc": "Branch (If/Else) düğümü ekle" },
+        { "keys": "C", "desc": "Seçili düğümleri yorum kutusuna (Comment) al" },
+        { "keys": "Q", "desc": "Seçili düğümleri düzgün hizala" },
+        { "keys": "Alt + Sol Tık", "desc": "Bağlantı kablosunu (Pin) kopar" },
+        { "keys": "F7", "desc": "Blueprint Compile (Derle)" }
+      ],
+      "notes": "## 5. Oturum Ders Notları\n\n### Etkileşimli Kapı Blueprint Akışı (`BP_InteractiveDoor`)\n1. **Components**: `DefaultSceneRoot` → `StaticMesh (DoorFrame)` + `StaticMesh (DoorPivot)` + `BoxCollision (Trigger)`\n2. **Event**: `OnComponentBeginOverlap (Trigger)` → `Cast to BP_ThirdPersonCharacter`\n3. **Animasyon**: `Timeline` (0 → 1 saniye arası `0° → 90°` float eğrisi) → `SetRelativeRotation`.\n4. **Kapanma**: `OnComponentEndOverlap` → Timeline `Reverse` pinine bağla.",
+      "assetIds": ["asset-bp-kit"]
+    },
+    {
+      "id": "session-6",
+      "number": 6,
+      "title": "Sequencer Sinematik Kamera, Optimizasyon ve Proje Paketleme",
+      "date": "2026-12-23",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "durationHours": 2,
+      "status": "upcoming",
+      "summary": "Sahnemizi Cine Camera & Level Sequencer ile sinematik videoya dönüştürüyor, performans optimizasyonu yapıp çalıştırılabilir (.exe) build alıyoruz.",
+      "agenda": [
+        { "time": "18:00", "topic": "1. Parça (40 dk): Cine Camera Actor, lens ayarları ve Level Sequencer" },
+        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "18:45", "topic": "2. Parça (40 dk): Movie Render Queue ile yüksek kaliteli video çıkışı" },
+        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
+        { "time": "19:30", "topic": "3. Parça (30 dk): Windows (.exe) paketleme, portfolyo önerileri ve kapanış" }
+      ],
+      "replayUrl": "",
+      "replayDuration": "02:00:00",
+      "chapters": [
+        { "time": "00:00", "title": "1. Parça: Cine Camera ve Kamera Hareket Eğrileri" },
+        { "time": "40:00", "title": "2. Parça: Movie Render Queue Çıktı Ayarları" },
+        { "time": "01:20:00", "title": "3. Parça: Proje Paketleme ve Kapanış" }
+      ],
+      "shortcuts": [
+        { "keys": "S", "desc": "Sequencer içinde seçili özellik için Keyframe ekle" },
+        { "keys": "Space", "desc": "Sequencer zaman çizelgesini oynat / durdur" },
+        { "keys": "Ctrl + Shift + H", "desc": "Viewport FPS sayacını aç / kapat" },
+        { "keys": "F11", "desc": "Tam ekran (Immersive) Viewport modu" }
+      ],
+      "notes": "## 6. Oturum Ders Notları\n\n### Sinematik Video Çıktısı\n- `Window → Cinematics → Movie Render Queue` ile yüksek kaliteli PNG sekansı veya MP4 çıktısı alın.\n- Cine Camera'da `Focal Length: 35mm` veya `50mm`, `Aperture: f/2.8` sinematik alan derinliği sağlar.\n\n### Çalıştırılabilir Proje Paketleme (.exe)\n1. `Project Settings → Maps & Modes` altından **Game Default Map** olarak kendi sahnenizi seçin.\n2. Üst menüden `Platforms → Windows → Package Project` seçip hedef klasör belirleyin.\n\n> **Tebrikler!** 12 saatlik İBÜ BSTK Unreal Engine 5 — 101 eğitimini tamamladınız.",
+      "assetIds": ["asset-bp-kit", "asset-vs"]
+    }
+  ],
+  "assets": [
+    {
+      "id": "asset-ue5",
+      "title": "Epic Games Launcher & Unreal Engine 5.5",
+      "category": "Uygulamalar",
+      "sessionScope": "Ders Öncesi Zorunlu",
+      "required": true,
+      "version": "UE 5.5.x",
+      "size": "~28 GB (Kurulum)",
+      "platform": "Windows 10/11 · macOS",
+      "description": "Eğitimin ana oyun motoru. Epic Games Launcher üzerinden 'Unreal Engine → Library → + Engine Versions' adımıyla UE 5.5 sürümünü kurun. 'Starter Content' seçeneğinin işaretli olduğundan emin olun.",
+      "url": "https://www.unrealengine.com/en-US/download",
+      "buttonLabel": "Resmi Sayfadan İndir"
+    },
+    {
+      "id": "asset-zoom",
+      "title": "Zoom Workplace (Canlı Ders Uygulaması)",
+      "category": "Uygulamalar",
+      "sessionScope": "Ders Öncesi Zorunlu",
+      "required": true,
+      "version": "Güncel Sürüm",
+      "size": "~85 MB",
+      "platform": "Windows · macOS · Mobil",
+      "description": "Tüm canlı derslerimiz 18:00–20:00 arasında Zoom üzerinden yapılacaktır. 40 dakikalık oturum geçişlerini hızlı yapabilmek için masaüstü uygulamasının güncel olması önerilir.",
+      "url": "https://zoom.us/download",
+      "buttonLabel": "Zoom İndir"
+    },
+    {
+      "id": "asset-fab",
+      "title": "Fab (Quixel Megascans) Eklentisi & Hesap",
+      "category": "Uygulamalar",
+      "sessionScope": "Ders Öncesi Zorunlu",
+      "required": true,
+      "version": "Fab Plugin",
+      "size": "Ücretsiz Hesap",
+      "platform": "UE5 İçinden",
+      "description": "Foto-gerçekçi 3D taş, bitki ve mimari varlıklar için Epic hesabınızla Fab platformuna giriş yapın ve UE5 içinde Fab eklentisinin aktif olduğunu doğrulayın.",
+      "url": "https://www.fab.com/",
+      "buttonLabel": "Fab Platformuna Git"
+    },
+    {
+      "id": "asset-starter",
+      "title": "UE5 101 Başlangıç Proje Şablonu",
+      "category": "Proje Dosyaları",
+      "sessionScope": "Ders 01",
+      "required": true,
+      "version": "v1.0 · UE 5.5",
+      "size": "185 MB (.zip)",
+      "platform": "Tüm Sistemler",
+      "description": "1. ve 2. oturumda kullanacağımız temiz klasör hiyerarşisi, insan ölçeği referans maketi ve temel ışık şablonunu içeren kulüp başlangıç projesi.",
+      "url": "#egitmen-link-ekle",
+      "buttonLabel": "Şablonu İndir (.zip)"
+    },
+    {
+      "id": "asset-arch-pack",
+      "title": "Mimari & Doğal Çevre 3D Asset Paketi",
+      "category": "3D Asset Paketleri",
+      "sessionScope": "Ders 02",
+      "required": true,
+      "version": "FBX + Nanite",
+      "size": "640 MB (.zip)",
+      "platform": "UE5 Ready",
+      "description": "Level Design ve Lumen oturumlarında kullanacağımız sütun, taş duvar, zemin karoları ve yosunlu kaya modellerinin optimize edilmiş paketi.",
+      "url": "#egitmen-link-ekle",
+      "buttonLabel": "Asset Paketini İndir"
+    },
+    {
+      "id": "asset-hdri",
+      "title": "Sinematik HDRI Gökyüzü Paketi (4K)",
+      "category": "Materyal & Doku",
+      "sessionScope": "Ders 03",
+      "required": false,
+      "version": "EXR · 4K",
+      "size": "210 MB (.zip)",
+      "platform": "Poly Haven (CC0)",
+      "description": "Altın saat, kapalı hava ve gece sahnesi aydınlatma denemeleri için telifsiz (CC0) yüksek dinamik aralıklı gökyüzü haritaları.",
+      "url": "https://polyhaven.com/hdris",
+      "buttonLabel": "HDRI Kaynağına Git"
+    },
+    {
+      "id": "asset-pbr-pack",
+      "title": "PBR Materyal & Yüzey Dokuları Seti",
+      "category": "Materyal & Doku",
+      "sessionScope": "Ders 04",
+      "required": true,
+      "version": "2K PNG/TGA",
+      "size": "390 MB (.zip)",
+      "platform": "UE5 Ready",
+      "description": "4. oturumda Master Material kurarken kullanacağımız beton, ıslak bazalt, oksitli metal ve ahşap PBR doku setleri (Albedo, Roughness, Normal, AO).",
+      "url": "#egitmen-link-ekle",
+      "buttonLabel": "Doku Setini İndir"
+    },
+    {
+      "id": "asset-bp-kit",
+      "title": "Blueprint Etkileşim Başlangıç Kitaplığı",
+      "category": "Proje Dosyaları",
+      "sessionScope": "Ders 05",
+      "required": false,
+      "version": "UE 5.5 .uasset",
+      "size": "48 MB (.zip)",
+      "platform": "UE5 Ready",
+      "description": "5. ve 6. oturumda oluşturacağımız etkileşimli kapı, yakınlık sensörlü ışık ve kamera geçiş Blueprint'lerinin referans final dosyaları.",
+      "url": "#egitmen-link-ekle",
+      "buttonLabel": "Referans Dosyaları İndir"
+    },
+    {
+      "id": "asset-vs",
+      "title": "Blender 4.x (Opsiyonel 3D Düzenleme)",
+      "category": "Uygulamalar",
+      "sessionScope": "Opsiyonel",
+      "required": false,
+      "version": "4.3 LTS",
+      "size": "320 MB",
+      "platform": "Windows · macOS · Linux",
+      "description": "Eğitim tamamen UE5 içinde ilerleyecektir; ancak dışarıdan model düzenlemek veya UV kontrolü yapmak isteyen katılımcılar için önerilen ücretsiz 3D yazılım.",
+      "url": "https://www.blender.org/download/",
+      "buttonLabel": "Blender İndir"
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unreal Engine 5 — 101 | İBÜ Bilişim Sistemleri ve Teknolojileri Kulübü</title>
+  <meta name="description" content="İstanbul Beykent Üniversitesi Bilişim Sistemleri ve Teknolojileri Kulübü 11 Aralık başlangıçlı 12 saatlik (6×2 saat, 18:00–20:00) Unreal Engine 5 101 canlı eğitim portalı." />
+  <link rel="icon" type="image/png" href="assets/club-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#canli" class="brand" id="brand-home-link">
+        <img src="assets/club-logo.png" alt="İstanbul Beykent Üniversitesi Bilişim Sistemleri ve Teknolojileri Kulübü Logosu" class="brand-logo-img" id="header-club-logo" />
+        <span class="brand-text">
+          <span class="brand-club" id="header-club-name">İBÜ · Bilişim Sistemleri ve Teknolojileri Kulübü</span>
+          <span class="brand-title" id="header-course-title">Unreal Engine 5 — 101</span>
+          <span class="brand-meta" id="header-course-meta">6 Oturum × 2 Saat (18:00–20:00) · Başlangıç: 11 Aralık</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Ana gezinme">
+        <button type="button" class="nav-tab active" data-view="live" id="nav-tab-live">
+          <span class="nav-dot" id="live-nav-dot" aria-hidden="true"></span>
+          Canlı Ders (Zoom)
+        </button>
+        <button type="button" class="nav-tab" data-view="lessons" id="nav-tab-lessons">
+          Tekrarlar &amp; Notlar
+        </button>
+        <button type="button" class="nav-tab" data-view="assets" id="nav-tab-assets">
+          Assetler &amp; Kurulum
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="quick-zoom-btn">
+          Hızlı Zoom Linki
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="open-admin-btn">
+          Eğitmen Paneli
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Announcement Strip -->
+  <div class="announcement-bar" id="announcement-bar">
+    <div class="container announcement-inner">
+      <div class="announcement-text">
+        <span class="announcement-label">Kulüp Duyurusu</span>
+        <span id="announcement-content"></span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="goto-setup-shortcut">Kurulum Listesi →</button>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- ================================================================
+           VIEW 1: CANLI DERS EKRANI (ZOOM 40 DK PARÇA YÖNETİMİ)
+           ================================================================ -->
+      <section class="view-section active" id="view-live" aria-labelledby="live-page-heading">
+        <div class="page-intro">
+          <div>
+            <h1 id="live-page-heading">Canlı Ders Stüdyosu</h1>
+            <p class="page-subtitle" id="course-subtitle-text">
+              Sıfırdan Gerçek Zamanlı 3D Sahne, Lumen Aydınlatma ve Blueprint Temelleri
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="refresh-zoom-btn">
+              Zoom Linkini Yenile ↻
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="toggle-live-preview-btn">
+              Canlı Ders Ekranını Önizle
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="download-ics-btn">
+              Takvime Ekle (.ics)
+            </button>
+          </div>
+        </div>
+
+        <div class="live-grid">
+          <!-- Main Stage -->
+          <div class="stage-card">
+            <div class="stage-viewport" id="live-stage-viewport">
+              <!-- Rendered dynamically by app.js -->
+            </div>
+
+            <!-- 3-Part 40-Min Zoom Switcher Strip -->
+            <div class="zoom-parts-bar" id="zoom-parts-bar">
+              <!-- Rendered dynamically by app.js -->
+            </div>
+
+            <div class="stage-footer">
+              <div class="stage-footer-info" id="stage-footer-info"></div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" id="open-active-notes-btn">Ders Notlarını Aç</button>
+                <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" id="open-external-room-btn">Aktif Zoom Odasına Katıl ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Companion Sidebar -->
+          <aside class="side-rail">
+            <!-- Instructors & Club Card -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">Eğitmen Kadrosu</h2>
+                <span class="badge badge-upcoming">İBÜ · BSTK</span>
+              </div>
+              <div class="instructors-list" id="live-instructors-list"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">Oturum Akışı (18:00–20:00)</h2>
+                <span class="badge badge-cyan" id="side-session-hours">2 Saat</span>
+              </div>
+              <ul class="agenda-list" id="live-agenda-list"></ul>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">Bu Ders İçin Gerekli Dosyalar</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="side-all-assets-btn">Tümü</button>
+              </div>
+              <div class="quick-asset-list" id="live-quick-assets"></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 6-Session (12-Hour) Schedule Strip -->
+        <div class="schedule-overview">
+          <div class="section-heading">
+            <h3>12 Saatlik Eğitim Takvimi (6 Oturum × 2 Saat)</h3>
+            <span id="schedule-summary-meta">6 Oturum · 18:00 – 20:00 · Toplam 12 Saat</span>
+          </div>
+          <div class="session-strip" id="schedule-session-strip"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: DERS TEKRARLARI & DERS NOTLARI
+           ================================================================ -->
+      <section class="view-section" id="view-lessons" aria-labelledby="lessons-heading">
+        <div class="page-intro">
+          <div>
+            <h2 id="lessons-heading">Ders Tekrarları ve Ders Notları</h2>
+            <p class="page-subtitle">
+              6 oturumun video kayıtları, bölüm zaman damgaları, UE5 kısayol rehberi ve indirilebilir ders notları.
+            </p>
+          </div>
+        </div>
+
+        <div class="lessons-layout">
+          <div class="lesson-list-rail" id="lesson-selector-rail" role="tablist" aria-label="Eğitim Oturumları"></div>
+
+          <article class="lesson-detail-card" id="lesson-detail-container">
+            <!-- Rendered dynamically by app.js -->
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: ASSETLER & KURULUM MERKEZİ
+           ================================================================ -->
+      <section class="view-section" id="view-assets" aria-labelledby="assets-heading">
+        <div class="page-intro">
+          <div>
+            <h2 id="assets-heading">Assetler, Uygulamalar ve Kurulum Merkezi</h2>
+            <p class="page-subtitle">
+              Ders öncesi kurmanız gereken uygulamalar (UE 5.5, Zoom, Fab) ve her oturum için önceden planlanmış proje/3D asset dosyaları.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pre-flight checklist progress -->
+        <div class="preflight-card">
+          <div class="progress-meta">
+            <strong>Kişisel Ders Öncesi Hazırlık Durumun</strong>
+            <span id="preflight-summary-text">Zorunlu uygulamaları ve assetleri indirdikçe işaretleyebilirsin (tarayıcında saklanır).</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-pct">
+              <span id="preflight-count-label">0 / 0 Tamamlandı</span>
+              <span id="preflight-percent-label">%0</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="preflight-progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-toolbar">
+          <div class="filter-pills" id="asset-category-pills"></div>
+          <div class="filter-controls">
+            <select class="input-control" id="asset-session-filter" aria-label="Oturuma göre filtrele">
+              <option value="ALL">Tüm Oturumlar</option>
+              <option value="Ders Öncesi Zorunlu">Ders Öncesi Zorunlu</option>
+              <option value="Ders 01">Ders 01</option>
+              <option value="Ders 02">Ders 02</option>
+              <option value="Ders 03">Ders 03</option>
+              <option value="Ders 04">Ders 04</option>
+              <option value="Ders 05">Ders 05</option>
+              <option value="Ders 06">Ders 06</option>
+              <option value="Opsiyonel">Opsiyonel</option>
+            </select>
+            <input type="search" class="input-control" id="asset-search-input" placeholder="Asset veya uygulama ara..." aria-label="Asset veya uygulama ara" />
+          </div>
+        </div>
+
+        <div class="assets-grid" id="assets-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <img src="assets/club-logo.png" alt="" style="width: 26px; height: 26px; border-radius: 50%; background: #fff;" />
+        <span id="footer-course-info">İstanbul Beykent Üniversitesi · Bilişim Sistemleri ve Teknolojileri Kulübü · UE5 101</span>
+      </div>
+      <span>Eğitmenler: Tuncay Sevindik &amp; Mehmet Çağlar</span>
+    </div>
+  </footer>
+
+  <!-- ====================================================================
+       INSTRUCTOR ADMIN PANEL MODAL
+       ==================================================================== -->
+  <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="admin-modal-title">Eğitmen Yönetim Paneli — Hızlı Zoom &amp; İçerik Kontrolü</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-admin-btn">Kapat ✕</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="sub-tab active" data-admin-tab="zoom" id="admin-tab-zoom">Hızlı Zoom Değiştir (40 Dk)</button>
+        <button type="button" class="sub-tab" data-admin-tab="sessions" id="admin-tab-sessions">Ders Tekrarı &amp; Notlar</button>
+        <button type="button" class="sub-tab" data-admin-tab="assets" id="admin-tab-assets">Asset &amp; Uygulama Ekle</button>
+        <button type="button" class="sub-tab" data-admin-tab="publish" id="admin-tab-publish">Yayınla / JSON Dışa Aktar</button>
+      </div>
+
+      <div class="modal-body" id="admin-modal-body">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+
+      <div class="modal-footer">
+        <span style="font-size: 12px; color: var(--text-muted);">
+          Değişiklikler anında yansır. Tüm öğrencilerle paylaşmak için JSON indirip yayınlayın veya Uzak JSON URL kullanın.
+        </span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="export-json-quick-btn">course-data.json İndir</button>
+          <button type="button" class="btn btn-primary btn-sm" id="admin-done-btn">Tamam</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
