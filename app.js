@@ -6,7 +6,7 @@
    - Full Curriculum (Titles, Topics, Agenda, Chapters, Shortcuts, Notes) Editor
    ========================================================================== */
 
-const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v3';
+const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v4';
 const STORAGE_CHECKS_KEY = 'ibu_bstk_ue5_101_checks_v2';
 const ADMIN_SESSION_KEY = 'ibu_bstk_ue5_101_admin_auth_v1';
 const DEFAULT_PASSWORD_HASH = '85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5';
