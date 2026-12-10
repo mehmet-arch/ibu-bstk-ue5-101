@@ -6,9 +6,11 @@
    - Full Curriculum (Titles, Topics, Agenda, Chapters, Shortcuts, Notes) Editor
    ========================================================================== */
 
-const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v4';
+const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v5';
 const STORAGE_CHECKS_KEY = 'ibu_bstk_ue5_101_checks_v2';
 const ADMIN_SESSION_KEY = 'ibu_bstk_ue5_101_admin_auth_v1';
+const GITHUB_TOKEN_KEY = 'ibu_bstk_ue5_101_gh_token_v1';
+const GITHUB_REPO = 'mehmet-arch/ibu-bstk-ue5-101';
 const DEFAULT_PASSWORD_HASH = '85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5';
 
 const state = {
@@ -205,7 +207,10 @@ async function loadCourseData(forceFresh = false) {
     state.data.adminAuth = { passwordHash: DEFAULT_PASSWORD_HASH };
   }
 
-  await syncRemoteLiveZoom(false);
+  // Only sync remote Zoom on startup if instructor has no unsaved local draft
+  if (!saved) {
+    await syncRemoteLiveZoom(false, true);
+  }
 
   if (state.data.sessions?.length) {
     const validActive = state.data.sessions.some((s) => s.id === state.data.liveConfig.activeSessionId);
@@ -217,7 +222,12 @@ async function loadCourseData(forceFresh = false) {
   state.lastZoomSignature = getZoomSignature();
 }
 
-async function syncRemoteLiveZoom(notifyIfChanged = true) {
+async function syncRemoteLiveZoom(notifyIfChanged = true, forceOverwrite = false) {
+  // Never clobber an instructor's active local edits during background polling
+  if (!forceOverwrite && (isAdminAuthenticated() || localStorage.getItem(STORAGE_DATA_KEY))) {
+    return false;
+  }
+
   const remoteUrl = state.data?.liveConfig?.remoteLiveJsonUrl?.trim();
   const targetUrl = remoteUrl
     ? `${remoteUrl}${remoteUrl.includes('?') ? '&' : '?'}t=${Date.now()}`
@@ -312,7 +322,7 @@ function bindGlobalEvents() {
   });
 
   document.getElementById('refresh-zoom-btn').addEventListener('click', async () => {
-    const changed = await syncRemoteLiveZoom(true);
+    const changed = await syncRemoteLiveZoom(true, true);
     if (!changed) showToast('Zoom bağlantıları güncel.');
   });
 
@@ -1059,11 +1069,88 @@ function parseZoomUrl(url) {
   const idMatch = url.match(/\/j\/(\d{9,11})/);
   if (idMatch) {
     const raw = idMatch[1];
-    result.meetingId = raw.replace(/(\d{3})(\d{4})(\d+)/, '$1 $2 $3');
+    if (raw.length === 10) {
+      result.meetingId = raw.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+    } else if (raw.length === 11) {
+      result.meetingId = raw.replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3');
+    } else {
+      result.meetingId = raw.replace(/(\d{3})(\d{3})(\d+)/, '$1 $2 $3');
+    }
   }
   const pwdMatch = url.match(/[?&]pwd=([^&]+)/);
-  if (pwdMatch) result.passcode = decodeURIComponent(pwdMatch[1]);
+  if (pwdMatch) {
+    const decoded = decodeURIComponent(pwdMatch[1]);
+    // Only auto-fill short human passcodes; long encrypted Zoom URL tokens work automatically via link
+    if (decoded.length <= 12) result.passcode = decoded;
+  }
   return result;
+}
+
+function getSavedGitHubToken() {
+  try {
+    return localStorage.getItem(GITHUB_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+async function publishCourseDataToGitHub(commitMsg = 'Update course-data.json from Instructor Panel') {
+  const token = getSavedGitHubToken().trim();
+  if (!token) {
+    state.adminTab = 'publish';
+    document.querySelectorAll('[data-admin-tab]').forEach((t) =>
+      t.classList.toggle('active', t.dataset.adminTab === 'publish')
+    );
+    renderAdminBody();
+    showToast('Direkt yayınlama için önce Parola & Yayınla sekmesinden GitHub Token girin.');
+    return false;
+  }
+
+  try {
+    showToast('GitHub üzerine yayınlanıyor...');
+    const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/course-data.json`;
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
+
+    const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, { headers, cache: 'no-store' });
+    if (!getRes.ok) {
+      throw new Error(`GitHub okuma hatası (${getRes.status}) — token yetkisini kontrol edin.`);
+    }
+    const currentFile = await getRes.json();
+
+    const jsonText = JSON.stringify(state.data, null, 2) + '\n';
+    const utf8Bytes = new TextEncoder().encode(jsonText);
+    let binary = '';
+    utf8Bytes.forEach((b) => { binary += String.fromCharCode(b); });
+    const base64Content = btoa(binary);
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        message: commitMsg,
+        content: base64Content,
+        sha: currentFile.sha,
+        branch: 'main'
+      })
+    });
+
+    if (!putRes.ok) {
+      const errBody = await putRes.json().catch(() => ({}));
+      throw new Error(errBody.message || `GitHub yazma hatası (${putRes.status})`);
+    }
+
+    localStorage.removeItem(STORAGE_DATA_KEY);
+    state.baseData = structuredClone(state.data);
+    showToast('GitHub\'a yayınlandı! Canlı site ~30-60 saniye içinde tüm öğrencilerde güncellenecek.');
+    return true;
+  } catch (err) {
+    showToast(`Yayınlama hatası: ${err.message}`);
+    return false;
+  }
 }
 
 function formatPairsToText(list, keyA, keyB) {
@@ -1089,10 +1176,11 @@ function renderAdminBody() {
     const { liveConfig, sessions, course } = state.data;
     const parts = liveConfig.zoomParts || [];
     const activeIdx = liveConfig.activePartIndex || 0;
+    const hasToken = Boolean(getSavedGitHubToken());
 
     body.innerHTML = `
       <div class="help-note">
-        <strong>40 Dakika Hızlı Geçiş Modu:</strong> Yeni bir Zoom linki yapıştırdığınızda Toplantı ID ve Parola otomatik ayrıştırılır. 3 parçanın linkini ders öncesi girebilir veya 5 dakikalık arada tek tıkla <strong>Sonraki 40 Dk Parçaya</strong> geçebilirsiniz.
+        <strong>40 Dakika Hızlı Geçiş Modu:</strong> Yeni bir Zoom linki yapıştırdığınızda Toplantı ID otomatik ayrıştırılır. Kişisel Zoom linki kullanıyorsanız <strong>Tüm Parçalara (1, 2, 3) Uygula</strong> butonuna basıp <strong>GitHub'a Direkt Yayınla</strong> (veya JSON indir) ile tüm öğrencilere anında açabilirsiniz.
       </div>
 
       <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
@@ -1114,21 +1202,25 @@ function renderAdminBody() {
             </select>
           </div>
           <div class="form-field full">
-            <label for="qz-url">Yeni Zoom Linkini Yapıştırın (ID ve Parola otomatik çıkar)</label>
-            <input class="input-control" id="qz-url" value="${escapeAttr(parts[activeIdx]?.url || '')}" placeholder="https://us04web.zoom.us/j/12345678901?pwd=..." />
+            <label for="qz-url">Yeni Zoom Linkini Yapıştırın (Toplantı ID otomatik çıkar)</label>
+            <input class="input-control" id="qz-url" value="${escapeAttr(parts[activeIdx]?.url || '')}" placeholder="https://us04web.zoom.us/j/9592985781?pwd=..." />
           </div>
           <div class="form-field">
             <label for="qz-id">Toplantı ID</label>
             <input class="input-control" id="qz-id" value="${escapeAttr(parts[activeIdx]?.meetingId || '')}" />
           </div>
           <div class="form-field">
-            <label for="qz-pwd">Parola</label>
-            <input class="input-control" id="qz-pwd" value="${escapeAttr(parts[activeIdx]?.passcode || '')}" />
+            <label for="qz-pwd">Parola (Opsiyonel — linkte gömülüyse boş bırakabilirsiniz)</label>
+            <input class="input-control" id="qz-pwd" value="${escapeAttr(parts[activeIdx]?.passcode || '')}" placeholder="Link ile şifresiz giriş" />
           </div>
         </div>
-        <div style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-primary" id="qz-apply-btn">Aktif Zoom Linkini Güncelle</button>
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" id="qz-apply-btn">Aktif Parçayı Kaydet</button>
+          <button type="button" class="btn btn-secondary" id="qz-apply-all-btn">Tüm Parçalara (1, 2, 3) Uygula</button>
           <button type="button" class="btn btn-secondary" id="qz-next-part-btn">Sonraki 40 Dk Parçaya Geç →</button>
+          <button type="button" class="btn ${hasToken ? 'btn-live' : 'btn-ghost'}" id="qz-publish-gh-btn">
+            ${hasToken ? 'GitHub\'a Canlı Yayınla' : 'GitHub Direkt Yayın Ayarla'}
+          </button>
         </div>
       </div>
 
@@ -1155,6 +1247,31 @@ function renderAdminBody() {
     const idInput = document.getElementById('qz-id');
     const pwdInput = document.getElementById('qz-pwd');
 
+    const saveZoomFields = (applyToAll = false) => {
+      const idx = Number(partSel.value);
+      state.data.liveConfig.activePartIndex = idx;
+      state.data.liveConfig.mode = document.getElementById('qz-mode').value;
+      state.data.liveConfig.activeSessionId = document.getElementById('adm-active-session').value;
+      state.data.liveConfig.remoteLiveJsonUrl = document.getElementById('adm-remote-json').value.trim();
+      state.data.course.announcement = document.getElementById('adm-announcement').value.trim();
+      const newUrl = urlInput.value.trim();
+      const newId = idInput.value.trim();
+      const newPwd = pwdInput.value.trim();
+      if (applyToAll) {
+        parts.forEach((p) => {
+          p.url = newUrl;
+          p.meetingId = newId;
+          p.passcode = newPwd;
+        });
+      } else if (parts[idx]) {
+        parts[idx].url = newUrl;
+        parts[idx].meetingId = newId;
+        parts[idx].passcode = newPwd;
+      }
+      saveCourseData();
+      renderAll();
+    };
+
     partSel.addEventListener('change', () => {
       const idx = Number(partSel.value);
       urlInput.value = parts[idx]?.url || '';
@@ -1169,20 +1286,13 @@ function renderAdminBody() {
     });
 
     document.getElementById('qz-apply-btn').addEventListener('click', () => {
-      const idx = Number(partSel.value);
-      state.data.liveConfig.activePartIndex = idx;
-      state.data.liveConfig.mode = document.getElementById('qz-mode').value;
-      state.data.liveConfig.activeSessionId = document.getElementById('adm-active-session').value;
-      state.data.liveConfig.remoteLiveJsonUrl = document.getElementById('adm-remote-json').value.trim();
-      state.data.course.announcement = document.getElementById('adm-announcement').value.trim();
-      if (parts[idx]) {
-        parts[idx].url = urlInput.value.trim();
-        parts[idx].meetingId = idInput.value.trim();
-        parts[idx].passcode = pwdInput.value.trim();
-      }
-      saveCourseData();
-      renderAll();
-      showToast(`${parts[idx].label} Zoom bağlantısı güncellendi.`);
+      saveZoomFields(false);
+      showToast(`${parts[Number(partSel.value)].label} güncellendi (Canlıya almak için GitHub'a Yayınla veya JSON indir).`);
+    });
+
+    document.getElementById('qz-apply-all-btn').addEventListener('click', () => {
+      saveZoomFields(true);
+      showToast('Zoom bağlantısı 1., 2. ve 3. parçanın tamamına uygulandı.');
     });
 
     document.getElementById('qz-next-part-btn').addEventListener('click', () => {
@@ -1193,6 +1303,11 @@ function renderAdminBody() {
       renderAll();
       renderAdminBody();
       showToast(`Aktif oturum ${parts[nextIdx].label} (${parts[nextIdx].timeRange}) olarak değiştirildi.`);
+    });
+
+    document.getElementById('qz-publish-gh-btn').addEventListener('click', async () => {
+      saveZoomFields(false);
+      await publishCourseDataToGitHub('Update Zoom link from Instructor Panel');
     });
     return;
   }
@@ -1446,11 +1561,32 @@ function renderAdminBody() {
   }
 
   // Parola & Publish tab
+  const savedToken = getSavedGitHubToken();
   body.innerHTML = `
+    <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
+      <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 8px; color: var(--accent-amber);">
+        Tek Tıkla GitHub'a Canlı Yayınla (Site Üzerinden Direkt Güncelleme)
+      </div>
+      <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--text-secondary);">
+        Bu site GitHub Pages üzerinde çalıştığı için yaptığınız değişikliklerin <strong>tüm öğrencilerde</strong> görünmesi için <code>course-data.json</code> dosyasının GitHub'a kaydedilmesi gerekir. Aşağıya sadece <code>${GITHUB_REPO}</code> reposuna <em>Contents: Read &amp; Write</em> yetkili bir <strong>GitHub Fine-Grained Token</strong> eklerseniz (sadece bu tarayıcıda saklanır, JSON'a yazılmaz) tek tıkla doğrudan siteden yayınlayabilirsiniz.
+      </p>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label for="adm-gh-token">GitHub Personal Access Token (Sadece kendi tarayıcınızda saklanır)</label>
+          <input type="password" class="input-control" id="adm-gh-token" value="${escapeAttr(savedToken)}" placeholder="github_pat_... (Opsiyonel)" />
+        </div>
+      </div>
+      <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="adm-save-gh-token-btn">Token'ı Bu Tarayıcıya Kaydet</button>
+        <button type="button" class="btn btn-primary btn-sm" id="adm-publish-now-btn">Değişiklikleri GitHub'a Canlı Yayınla</button>
+        <a href="https://github.com/${GITHUB_REPO}/edit/main/course-data.json" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">GitHub'da Manuel Düzenle ↗</a>
+      </div>
+    </div>
+
     <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
       <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 10px;">Eğitmen Parolasını Değiştir</div>
       <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--text-secondary);">
-        Parola <code>course-data.json</code> içinde düz metin değil <strong>SHA-256 özeti (hash)</strong> olarak saklanır. Yeni parola belirledikten sonra <strong>course-data.json İndir</strong> ile GitHub'a yüklemeyi unutmayın.
+        Parola <code>course-data.json</code> içinde düz metin değil <strong>SHA-256 özeti (hash)</strong> olarak saklanır.
       </p>
       <div class="form-grid">
         <div class="form-field">
@@ -1467,10 +1603,6 @@ function renderAdminBody() {
       </div>
     </div>
 
-    <div class="help-note">
-      <strong>Yayınlama:</strong> Yaptığınız ders başlığı, konu, Zoom linki ve parola değişikliklerini tüm öğrencilerin görmesi için <strong>Tam course-data.json İndir</strong> butonuna basıp GitHub deponuzdaki <code>course-data.json</code> dosyasıyla değiştirin.
-    </div>
-
     <div style="display: flex; flex-wrap: wrap; gap: 10px;">
       <button type="button" class="btn btn-primary" id="adm-export-json-btn">Tam course-data.json İndir</button>
       <button type="button" class="btn btn-secondary" id="adm-copy-live-json-btn">Sadece Zoom JSON Kopyala (Gist İçin)</button>
@@ -1481,6 +1613,23 @@ function renderAdminBody() {
       <button type="button" class="btn btn-ghost" id="adm-reset-btn">Varsayılana Sıfırla</button>
     </div>
   `;
+
+  document.getElementById('adm-save-gh-token-btn').addEventListener('click', () => {
+    const t = document.getElementById('adm-gh-token').value.trim();
+    if (t) {
+      localStorage.setItem(GITHUB_TOKEN_KEY, t);
+      showToast('GitHub Token sadece bu tarayıcıya kaydedildi — artık tek tıkla canlı yayınlayabilirsiniz.');
+    } else {
+      localStorage.removeItem(GITHUB_TOKEN_KEY);
+      showToast('GitHub Token bu tarayıcıdan silindi.');
+    }
+  });
+
+  document.getElementById('adm-publish-now-btn').addEventListener('click', async () => {
+    const t = document.getElementById('adm-gh-token').value.trim();
+    if (t) localStorage.setItem(GITHUB_TOKEN_KEY, t);
+    await publishCourseDataToGitHub('Update course-data.json from Instructor Panel');
+  });
 
   document.getElementById('adm-change-pass-btn').addEventListener('click', async () => {
     const p1 = document.getElementById('adm-new-pass1').value;
