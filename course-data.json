@@ -79,29 +79,75 @@
       "status": "upcoming",
       "summary": "Epic Games Launcher, Unreal Project Browser (Third Person şablonu ve Starter Content seçimi) ile editör içi temel paneller (Viewport, Content Drawer, Outliner, Details, Toolbar).",
       "agenda": [
-        { "time": "18:00", "topic": "1. Parça (40 dk): Epic Games Launcher, Project Browser, Third Person & Starter Content proje kurulumu" },
-        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "18:45", "topic": "2. Parça (40 dk): Editör içi temel paneller — Viewport, Content Drawer, Outliner, Details ve Toolbar" },
-        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "19:30", "topic": "3. Parça (30 dk): Uygulama — Küpleri büyütüp çoğaltarak basamak/platform dizilimi yapma ve karakterle zıplayarak test etme" }
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): Epic Games Launcher, Project Browser, Third Person & Starter Content proje kurulumu"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (40 dk): Editör içi temel paneller — Viewport, Content Drawer, Outliner, Details ve Toolbar"
+        },
+        {
+          "time": "19:25",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "19:30",
+          "topic": "3. Parça (30 dk): Uygulama — Küpleri büyütüp çoğaltarak basamak/platform dizilimi yapma ve karakterle zıplayarak test etme"
+        }
       ],
       "replayUrl": "",
       "replayDuration": "02:00:00",
       "chapters": [
-        { "time": "00:00", "title": "1. Parça: Epic Games Launcher ve Third Person Proje Açma" },
-        { "time": "40:00", "title": "2. Parça: Viewport, Content Drawer, Outliner, Details & Toolbar" },
-        { "time": "01:20:00", "title": "3. Parça: Basamak/Platform Dizilimi ve Play Test" }
+        {
+          "time": "00:00",
+          "title": "1. Parça: Epic Games Launcher ve Third Person Proje Açma"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: Viewport, Content Drawer, Outliner, Details & Toolbar"
+        },
+        {
+          "time": "01:20:00",
+          "title": "3. Parça: Basamak/Platform Dizilimi ve Play Test"
+        }
       ],
       "shortcuts": [
-        { "keys": "Sağ Tık + W A S D", "desc": "Viewport içinde serbest kamera hareketi" },
-        { "keys": "Sağ Tık + Scroll", "desc": "Kamera hareket hızını artır / azalt" },
-        { "keys": "W / E / R", "desc": "Taşı (Move) / Döndür (Rotate) / Ölçekle (Scale)" },
-        { "keys": "Alt + Sürükle", "desc": "Seçili küpü/platformu hızlıca çoğalt (Duplicate)" },
-        { "keys": "Ctrl + Space", "desc": "Content Drawer aç / kapat" },
-        { "keys": "Alt + P", "desc": "Sahneyi oynat (Play in Editor) ve zıplayarak test et" }
+        {
+          "keys": "Sağ Tık + W A S D",
+          "desc": "Viewport içinde serbest kamera hareketi"
+        },
+        {
+          "keys": "Sağ Tık + Scroll",
+          "desc": "Kamera hareket hızını artır / azalt"
+        },
+        {
+          "keys": "W / E / R",
+          "desc": "Taşı (Move) / Döndür (Rotate) / Ölçekle (Scale)"
+        },
+        {
+          "keys": "Alt + Sürükle",
+          "desc": "Seçili küpü/platformu hızlıca çoğalt (Duplicate)"
+        },
+        {
+          "keys": "Ctrl + Space",
+          "desc": "Content Drawer aç / kapat"
+        },
+        {
+          "keys": "Alt + P",
+          "desc": "Sahneyi oynat (Play in Editor) ve zıplayarak test et"
+        }
       ],
       "notes": "## 1. Oturum — Başlangıç Ekranları ve Paneller\n\n### Ders Konusu\nEpic Games Launcher, Unreal Project Browser (**Third Person** şablonu ve **Starter Content** seçimi) ile editör içi temel paneller (**Viewport**, **Content Drawer**, **Outliner**, **Details**, **Toolbar**).\n\n### Proje Oluşturma Adımları\n- Proje yolunda Türkçe karakter ve boşluk kullanmayın (ör: `D:/UE5_Projeler/UE5_101_Oyun`).\n- Şablon: **Games → Third Person** · Blueprint · **Starter Content** işaretli.\n\n### Editör Temel Panelleri\n- **Viewport**: 3D sahneyi gerçek zamanlı gördüğümüz ve düzenlediğimiz ana ekran.\n- **Content Drawer (`Ctrl + Space`)**: Projedeki tüm model, materyal, Blueprint ve ses dosyaları.\n- **Outliner**: Sahnedeki tüm nesnelerin (Actors) hiyerarşik listesi.\n- **Details**: Seçili nesnenin Transform (Location/Rotation/Scale), materyal ve fizik ayarları.\n- **Toolbar**: Kaydetme, mod değiştirme ve **Play (`Alt + P`)** butonlarının bulunduğu üst çubuk.\n\n> **Uygulama Örneği:** Sıfırdan Third Person projesi açıp sahnedeki küpleri büyütüp (`R`) `Alt + Sürükle` ile çoğaltarak basit bir basamak/platform dizilimi oluşturuyor ve karakterle üzerinde zıplayarak test ediyoruz.",
-      "assetIds": ["asset-ue5", "asset-zoom", "asset-starter"]
+      "assetIds": [
+        "asset-ue5",
+        "asset-zoom",
+        "asset-starter"
+      ]
     },
     {
       "id": "session-2",
@@ -114,28 +160,69 @@
       "status": "upcoming",
       "summary": "Görsel programlama mantığı, değişkenler (Integer, Float, Boolean), olaylar (BeginPlay, ActorBeginOverlap) ve karar yapıları (Branch / If-Else).",
       "agenda": [
-        { "time": "18:00", "topic": "1. Parça (40 dk): Blueprint görsel programlama mantığı ve değişken türleri (Integer, Float, Boolean)" },
-        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "18:45", "topic": "2. Parça (40 dk): Olaylar (Event BeginPlay, ActorBeginOverlap, EndOverlap) ve Branch (If-Else) karar yapısı" },
-        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "19:30", "topic": "3. Parça (30 dk): Uygulama — Sensörlü otomatik açılıp kapanan kapı (veya hareketli platform) yapımı" }
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): Blueprint görsel programlama mantığı ve değişken türleri (Integer, Float, Boolean)"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (40 dk): Olaylar (Event BeginPlay, ActorBeginOverlap, EndOverlap) ve Branch (If-Else) karar yapısı"
+        },
+        {
+          "time": "19:25",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "19:30",
+          "topic": "3. Parça (30 dk): Uygulama — Sensörlü otomatik açılıp kapanan kapı (veya hareketli platform) yapımı"
+        }
       ],
       "replayUrl": "",
       "replayDuration": "02:00:00",
       "chapters": [
-        { "time": "00:00", "title": "1. Parça: Değişkenler (Integer, Float, Boolean)" },
-        { "time": "40:00", "title": "2. Parça: BeginPlay, ActorBeginOverlap ve Branch (If-Else)" },
-        { "time": "01:20:00", "title": "3. Parça: Sensörlü Otomatik Kapı / Hareketli Platform Uygulaması" }
+        {
+          "time": "00:00",
+          "title": "1. Parça: Değişkenler (Integer, Float, Boolean)"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: BeginPlay, ActorBeginOverlap ve Branch (If-Else)"
+        },
+        {
+          "time": "01:20:00",
+          "title": "3. Parça: Sensörlü Otomatik Kapı / Hareketli Platform Uygulaması"
+        }
       ],
       "shortcuts": [
-        { "keys": "B + Sol Tık", "desc": "Branch (If / Else) düğümü ekle" },
-        { "keys": "C", "desc": "Seçili Blueprint düğümlerini yorum kutusuna (Comment) al" },
-        { "keys": "Q", "desc": "Seçili düğümleri düzgün hizala" },
-        { "keys": "Alt + Sol Tık", "desc": "Pin üzerindeki bağlantı kablosunu kopar" },
-        { "keys": "F7", "desc": "Blueprint Compile (Derle)" }
+        {
+          "keys": "B + Sol Tık",
+          "desc": "Branch (If / Else) düğümü ekle"
+        },
+        {
+          "keys": "C",
+          "desc": "Seçili Blueprint düğümlerini yorum kutusuna (Comment) al"
+        },
+        {
+          "keys": "Q",
+          "desc": "Seçili düğümleri düzgün hizala"
+        },
+        {
+          "keys": "Alt + Sol Tık",
+          "desc": "Pin üzerindeki bağlantı kablosunu kopar"
+        },
+        {
+          "keys": "F7",
+          "desc": "Blueprint Compile (Derle)"
+        }
       ],
       "notes": "## 2. Oturum — Blueprint Temelleri\n\n### Ders Konusu\nGörsel programlama mantığı, değişkenler (**Integer**, **Float**, **Boolean**), olaylar (**BeginPlay**, **ActorBeginOverlap**) ve karar yapıları (**Branch / If-Else**).\n\n### Temel Değişken Türleri\n- **Boolean (Kırmızı)**: `True / False` mantıksal durumlar (ör: `KapıAçıkMı?`).\n- **Integer (Camgöbeği)**: Tam sayılar (ör: `Skor`, `AnahtarSayısı`).\n- **Float (Yeşil)**: Ondalıklı sayılar (ör: `KapıYüksekliği`, `Hız`, `Can`).\n\n### Sensörlü Kapı Akışı (`BP_SensorDoor`)\n1. **Components**: `DefaultSceneRoot` → `StaticMesh (Door)` + `BoxCollision (Sensor)`\n2. **Overlap Olayı**: `OnComponentBeginOverlap` → `Timeline` (`Play`) → `SetRelativeLocation` (Z ekseninde yukarı açılma).\n3. **Uzaklaşma**: `OnComponentEndOverlap` → `Timeline` (`Reverse`) ile kapı yumuşakça kapanır.\n\n> **Uygulama Örneği:** Karakter yaklaştığında otomatik olarak yukarı açılan ve uzaklaşınca kapanan sensörlü bir kapı (veya ileri-geri giden hareketli platform) yapıyoruz.",
-      "assetIds": ["asset-bp-kit"]
+      "assetIds": [
+        "asset-bp-kit"
+      ]
     },
     {
       "id": "session-3",
@@ -148,27 +235,65 @@
       "status": "upcoming",
       "summary": "Third Person Character yapısını inceleme, çarpışma (Collision) ayarları ve Blueprint'ler arası iletişim (Cast To mantığı).",
       "agenda": [
-        { "time": "18:00", "topic": "1. Parça (40 dk): BP_ThirdPersonCharacter inceleme — Can (Health) ve Skor (Score) değişkenlerini ekleme" },
-        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "18:45", "topic": "2. Parça (40 dk): Collision (Block / Overlap / Ignore) ayarları ve Cast To ile Blueprint iletişimi" },
-        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "19:30", "topic": "3. Parça (30 dk): Uygulama — Dönen toplanabilir altın (Coin) ve can azaltan tuzak zemini yapımı" }
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): BP_ThirdPersonCharacter inceleme — Can (Health) ve Skor (Score) değişkenlerini ekleme"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (40 dk): Collision (Block / Overlap / Ignore) ayarları ve Cast To ile Blueprint iletişimi"
+        },
+        {
+          "time": "19:25",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "19:30",
+          "topic": "3. Parça (30 dk): Uygulama — Dönen toplanabilir altın (Coin) ve can azaltan tuzak zemini yapımı"
+        }
       ],
       "replayUrl": "",
       "replayDuration": "02:00:00",
       "chapters": [
-        { "time": "00:00", "title": "1. Parça: Third Person Character Yapısı ve Değişkenler" },
-        { "time": "40:00", "title": "2. Parça: Collision Presets ve Cast To Mantığı" },
-        { "time": "01:20:00", "title": "3. Parça: Dönen Altın (Coin) ve Tuzak Zemini Uygulaması" }
+        {
+          "time": "00:00",
+          "title": "1. Parça: Third Person Character Yapısı ve Değişkenler"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: Collision Presets ve Cast To Mantığı"
+        },
+        {
+          "time": "01:20:00",
+          "title": "3. Parça: Dönen Altın (Coin) ve Tuzak Zemini Uygulaması"
+        }
       ],
       "shortcuts": [
-        { "keys": "Ctrl + B", "desc": "Seçili Blueprint/Asset'i Content Drawer'da bul" },
-        { "keys": "Ctrl + W", "desc": "Blueprint veya sahne aktörünü hızlı çoğalt" },
-        { "keys": "G", "desc": "Game View (Collision kutularını gizle/göster)" },
-        { "keys": "Alt + C", "desc": "Viewport'ta Collision sınırlarını görselleştir" }
+        {
+          "keys": "Ctrl + B",
+          "desc": "Seçili Blueprint/Asset'i Content Drawer'da bul"
+        },
+        {
+          "keys": "Ctrl + W",
+          "desc": "Blueprint veya sahne aktörünü hızlı çoğalt"
+        },
+        {
+          "keys": "G",
+          "desc": "Game View (Collision kutularını gizle/göster)"
+        },
+        {
+          "keys": "Alt + C",
+          "desc": "Viewport'ta Collision sınırlarını görselleştir"
+        }
       ],
       "notes": "## 3. Oturum — Karakter ve Etkileşim\n\n### Ders Konusu\n**Third Person Character** yapısını inceleme, çarpışma (**Collision**) ayarları ve Blueprint'ler arası iletişim (**Cast To** mantığı).\n\n### Collision Temelleri\n- **Block**: Fiziksel engel (karakter geçemez — duvarlar, zeminler).\n- **Overlap**: İçinden geçilebilir ama temas olayı tetiklenir (altın, tuzak, sensör).\n- **Ignore**: Çarpışma tamamen yok sayılır.\n\n### Toplanabilir Altın (`BP_Coin`) & Tuzak Zemini (`BP_Trap`)\n- **BP_Coin**: `RotatingMovement` bileşeni ile kendi ekseninde döner. `OnActorBeginOverlap` → `Cast to BP_ThirdPersonCharacter` → `Score + 1` → `DestroyActor`.\n- **BP_Trap**: Karakter temas ettiğinde `Cast to BP_ThirdPersonCharacter` → `Health - 25` (Clamp ile `0` ile `100` arasında tutulur).\n\n> **Uygulama Örneği:** Karakter dokunduğunda yok olup puan kazandıran dönen bir altın/coin objesi ve temas edildiğinde karakterin canını azaltan bir tuzak zemini oluşturuyoruz.",
-      "assetIds": ["asset-bp-kit"]
+      "assetIds": [
+        "asset-bp-kit"
+      ]
     },
     {
       "id": "session-4",
@@ -181,26 +306,61 @@
       "status": "upcoming",
       "summary": "Widget Blueprint oluşturma, ekrana arayüz yansıtma (Add to Viewport) ve oyun içi verileri ekrana bağlama (Binding).",
       "agenda": [
-        { "time": "18:00", "topic": "1. Parça (40 dk): UMG Widget Blueprint (WBP_HUD) tasarımı — Canvas Panel, Text, Progress Bar ve Anchor" },
-        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "18:45", "topic": "2. Parça (40 dk): Create Widget & Add to Viewport ve Skor / Can verilerini ekrana bağlama (Binding)" },
-        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "19:30", "topic": "3. Parça (30 dk): Uygulama — Kazandın / Oyun Bitti ve Tekrar Oyna menüsü tasarlama" }
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): UMG Widget Blueprint (WBP_HUD) tasarımı — Canvas Panel, Text, Progress Bar ve Anchor"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (40 dk): Create Widget & Add to Viewport ve Skor / Can verilerini ekrana bağlama (Binding)"
+        },
+        {
+          "time": "19:25",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "19:30",
+          "topic": "3. Parça (30 dk): Uygulama — Kazandın / Oyun Bitti ve Tekrar Oyna menüsü tasarlama"
+        }
       ],
       "replayUrl": "",
       "replayDuration": "02:00:00",
       "chapters": [
-        { "time": "00:00", "title": "1. Parça: Widget Blueprint ve Anchor (Hizalama) Mantığı" },
-        { "time": "40:00", "title": "2. Parça: Add to Viewport, Can Barı ve Skor Binding" },
-        { "time": "01:20:00", "title": "3. Parça: Kazandın / Tekrar Oyna Menüsü ve Fare İmleci" }
+        {
+          "time": "00:00",
+          "title": "1. Parça: Widget Blueprint ve Anchor (Hizalama) Mantığı"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: Add to Viewport, Can Barı ve Skor Binding"
+        },
+        {
+          "time": "01:20:00",
+          "title": "3. Parça: Kazandın / Tekrar Oyna Menüsü ve Fare İmleci"
+        }
       ],
       "shortcuts": [
-        { "keys": "F7", "desc": "Widget Blueprint Compile" },
-        { "keys": "Ctrl + S", "desc": "Widget tasarımını kaydet" },
-        { "keys": "Shift + F1", "desc": "Oyun testi sırasında fare imlecini serbest bırak" }
+        {
+          "keys": "F7",
+          "desc": "Widget Blueprint Compile"
+        },
+        {
+          "keys": "Ctrl + S",
+          "desc": "Widget tasarımını kaydet"
+        },
+        {
+          "keys": "Shift + F1",
+          "desc": "Oyun testi sırasında fare imlecini serbest bırak"
+        }
       ],
       "notes": "## 4. Oturum — Oyun Arayüzü (UMG / UI)\n\n### Ders Konusu\n**Widget Blueprint** oluşturma, ekrana arayüz yansıtma (**Add to Viewport**) ve oyun içi verileri ekrana bağlama (**Binding**).\n\n### HUD Kurulumu (`WBP_HUD`)\n1. `Content Drawer → Sağ Tık → User Interface → Widget Blueprint` oluşturun.\n2. Sol üst köşeye sabitlenen (`Anchor: Top-Left`) **Progress Bar** (Can Barı) ve sağ üst köşeye **Text** (Skor Sayacı) yerleştirin.\n3. `BP_ThirdPersonCharacter → Event BeginPlay` içinde `Create Widget (WBP_HUD)` → `Add to Viewport` çağırın.\n4. Progress Bar `Percent` değerini `Health / MaxHealth` (0.0 – 1.0 aralığı) olarak bağlayın.\n\n### Kazandın / Tekrar Oyna Ekranı (`WBP_GameOver`)\n- Menü açıldığında `Get Player Controller → Set Show Mouse Cursor (True)` ve `Set Input Mode UI Only` ayarlayın.\n- **Tekrar Oyna** butonunun `OnClicked` olayında `Open Level (by Name)` ile mevcut sahneyi yeniden başlatın.\n\n> **Uygulama Örneği:** Ekranın üst köşesinde anlık güncellenen skor sayacı, can barı (Progress Bar) ve oyun bittiğinde ekrana gelen \"Kazandın / Tekrar Oyna\" menüsü tasarlıyoruz.",
-      "assetIds": ["asset-ui-kit"]
+      "assetIds": [
+        "asset-ui-kit"
+      ]
     },
     {
       "id": "session-5",
@@ -213,27 +373,67 @@
       "status": "upcoming",
       "summary": "Temel Materyal (Material) mantığı, Niagara parçacık efektleri, ses tetikleme (Play Sound) ve Fab üzerinden ücretsiz 3D model içe aktarma.",
       "agenda": [
-        { "time": "18:00", "topic": "1. Parça (40 dk): Temel Materyal editörü — Base Color, Metallic, Roughness ile parlak altın materyali" },
-        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "18:45", "topic": "2. Parça (40 dk): Niagara parçacık efektleri (Spawn System at Location) ve Play Sound 2D/Location" },
-        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "19:30", "topic": "3. Parça (30 dk): Uygulama — Fab üzerinden ücretsiz 3D ağaç, kaya ve çevre objeleriyle sahneyi süsleme" }
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): Temel Materyal editörü — Base Color, Metallic, Roughness ile parlak altın materyali"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (40 dk): Niagara parçacık efektleri (Spawn System at Location) ve Play Sound 2D/Location"
+        },
+        {
+          "time": "19:25",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "19:30",
+          "topic": "3. Parça (30 dk): Uygulama — Fab üzerinden ücretsiz 3D ağaç, kaya ve çevre objeleriyle sahneyi süsleme"
+        }
       ],
       "replayUrl": "",
       "replayDuration": "02:00:00",
       "chapters": [
-        { "time": "00:00", "title": "1. Parça: Parlak Altın Materyali (PBR Material Editor)" },
-        { "time": "40:00", "title": "2. Parça: Çın Sesi (Play Sound) ve Kıvılcım Efekti (Niagara)" },
-        { "time": "01:20:00", "title": "3. Parça: Fab Üzerinden 3D Çevre Assetleri İçe Aktarma" }
+        {
+          "time": "00:00",
+          "title": "1. Parça: Parlak Altın Materyali (PBR Material Editor)"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: Çın Sesi (Play Sound) ve Kıvılcım Efekti (Niagara)"
+        },
+        {
+          "time": "01:20:00",
+          "title": "3. Parça: Fab Üzerinden 3D Çevre Assetleri İçe Aktarma"
+        }
       ],
       "shortcuts": [
-        { "keys": "3 + Sol Tık", "desc": "Material Editor'de Renk (Constant3Vector) düğümü ekle" },
-        { "keys": "1 + Sol Tık", "desc": "Constant (Metallic / Roughness sayısal değer) ekle" },
-        { "keys": "End", "desc": "Fab'dan gelen ağaç/kaya modellerini zemine tam oturt" },
-        { "keys": "Ctrl + L + Mouse", "desc": "Sahne güneş ışığı açısını canlı ayarla" }
+        {
+          "keys": "3 + Sol Tık",
+          "desc": "Material Editor'de Renk (Constant3Vector) düğümü ekle"
+        },
+        {
+          "keys": "1 + Sol Tık",
+          "desc": "Constant (Metallic / Roughness sayısal değer) ekle"
+        },
+        {
+          "keys": "End",
+          "desc": "Fab'dan gelen ağaç/kaya modellerini zemine tam oturt"
+        },
+        {
+          "keys": "Ctrl + L + Mouse",
+          "desc": "Sahne güneş ışığı açısını canlı ayarla"
+        }
       ],
       "notes": "## 5. Oturum — Görsellik, Ses ve Hazır Assetler\n\n### Ders Konusu\nTemel **Materyal (Material)** mantığı, **Niagara** parçacık efektleri, ses tetikleme (**Play Sound**) ve **Fab** üzerinden ücretsiz 3D model içe aktarma.\n\n### Parlak Altın Materyali (`M_Gold`)\n- **Base Color**: Altın sarısı (`R: 1.0, G: 0.76, B: 0.18`)\n- **Metallic**: `1.0` (saf metal)\n- **Roughness**: `0.15 – 0.25` (parlak yansıma)\n\n### Coin Alındığında Ses ve Kıvılcım Efekti\n`BP_Coin` içindeki `DestroyActor` düğümünden **hemen önce**:\n1. `Play Sound at Location` (Altın toplama \"çın\" sesi — `.wav` formatında)\n2. `Spawn System at Location` (Niagara kıvılcım/parıltı efekti, `GetActorLocation` konumunda)\n\n### Fab ile Sahne Süsleme\n- Editör içinden **Fab** eklentisini açıp ücretsiz (Free) kaya, ağaç, çalı ve taş duvar modellerini doğrudan projeye ekleyin.\n\n> **Uygulama Örneği:** Toplanabilir altına parlak altın materyali atıyor, alındığında \"çın\" sesi ve kıvılcım efekti çıkarıyor; Fab'dan indirilen çevre objeleriyle (ağaç, kaya vb.) sahnemizi süslüyoruz.",
-      "assetIds": ["asset-fab", "asset-sfx-vfx", "asset-env-pack"]
+      "assetIds": [
+        "asset-fab",
+        "asset-sfx-vfx",
+        "asset-env-pack"
+      ]
     },
     {
       "id": "session-6",
@@ -246,27 +446,65 @@
       "status": "upcoming",
       "summary": "Bölümler arası geçiş (Open Level), temel hata ayıklama (Print String / Debugging) ve oyunu dışa aktarma (Packaging).",
       "agenda": [
-        { "time": "18:00", "topic": "1. Parça (40 dk): Bitiş kapısı (Finish Gate) ile 2. bölüme veya zafer ekranına geçiş (Open Level)" },
-        { "time": "18:40", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "18:45", "topic": "2. Parça (40 dk): Temel hata ayıklama — Print String, Breakpoint ve Blueprint akış takibi" },
-        { "time": "19:25", "topic": "Zoom Bağlantı Geçişi (5 dk mola)" },
-        { "time": "19:30", "topic": "3. Parça (30 dk): Uygulama — Maps & Modes ayarı ve oyunu bağımsız .exe olarak paketleme (Packaging)" }
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): Bitiş kapısı (Finish Gate) ile 2. bölüme veya zafer ekranına geçiş (Open Level)"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (40 dk): Temel hata ayıklama — Print String, Breakpoint ve Blueprint akış takibi"
+        },
+        {
+          "time": "19:25",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "19:30",
+          "topic": "3. Parça (30 dk): Uygulama — Maps & Modes ayarı ve oyunu bağımsız .exe olarak paketleme (Packaging)"
+        }
       ],
       "replayUrl": "",
       "replayDuration": "02:00:00",
       "chapters": [
-        { "time": "00:00", "title": "1. Parça: Open Level ile Bölüm Geçiş Kapısı" },
-        { "time": "40:00", "title": "2. Parça: Print String ve Blueprint Hata Ayıklama" },
-        { "time": "01:20:00", "title": "3. Parça: Windows (.exe) Paketleme ve Eğitim Kapanışı" }
+        {
+          "time": "00:00",
+          "title": "1. Parça: Open Level ile Bölüm Geçiş Kapısı"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: Print String ve Blueprint Hata Ayıklama"
+        },
+        {
+          "time": "01:20:00",
+          "title": "3. Parça: Windows (.exe) Paketleme ve Eğitim Kapanışı"
+        }
       ],
       "shortcuts": [
-        { "keys": "F9", "desc": "Seçili Blueprint düğümüne Breakpoint (Duraklatma) koy" },
-        { "keys": "F10", "desc": "Hata ayıklamada bir sonraki düğüme adım at" },
-        { "keys": "Ctrl + Shift + H", "desc": "Viewport FPS sayacını aç / kapat" },
-        { "keys": "F11", "desc": "Tam ekran Viewport testi" }
+        {
+          "keys": "F9",
+          "desc": "Seçili Blueprint düğümüne Breakpoint (Duraklatma) koy"
+        },
+        {
+          "keys": "F10",
+          "desc": "Hata ayıklamada bir sonraki düğüme adım at"
+        },
+        {
+          "keys": "Ctrl + Shift + H",
+          "desc": "Viewport FPS sayacını aç / kapat"
+        },
+        {
+          "keys": "F11",
+          "desc": "Tam ekran Viewport testi"
+        }
       ],
       "notes": "## 6. Oturum — Tamamlama ve Paketleme\n\n### Ders Konusu\nBölümler arası geçiş (**Open Level**), temel hata ayıklama (**Print String / Debugging**) ve oyunu dışa aktarma (**Packaging**).\n\n### Bitiş Çizgisi / Bölüm Geçiş Kapısı (`BP_FinishGate`)\n- Karakter bitiş kapısına temas ettiğinde (`OnComponentBeginOverlap` → `Cast to BP_ThirdPersonCharacter`):\n  - 2. bölüme geçmek için `Open Level (by Name)` → `Level_02` (harita adının birebir aynı olduğuna dikkat edin)\n  - Veya tüm altınlar toplandıysa `WBP_Victory` zafer ekranını açın.\n\n### Temel Hata Ayıklama (Debugging)\n- Bir Blueprint çalışmıyorsa şüpheli pine `Print String` bağlayarak olayın tetiklenip tetiklenmediğini ekranın sol üstünden doğrulayın.\n- Canlı akışı izlemek için Blueprint penceresinde üstten `Debug Filter` olarak sahnedeki aktörü seçin.\n\n### Bağımsız `.exe` Olarak Paketleme (Packaging)\n1. `Project Settings → Project → Maps & Modes` altından **Game Default Map** olarak başlangıç haritanızı seçin.\n2. `Project Settings → Packaging → List of maps to include in a packaged build` bölümüne tüm bölümlerinizi ekleyin.\n3. Üst menüden `Platforms → Windows → Package Project` seçeneğiyle hedef klasörü seçin.\n\n> **Uygulama Örneği:** Bitiş çizgisine ulaşınca 2. bölüme (veya zafer ekranına) geçen bir kapı yapıp, tamamlanan oyunu bilgisayarda bağımsız çalışacak `.exe` dosyası olarak paketliyoruz.",
-      "assetIds": ["asset-packaging-guide"]
+      "assetIds": [
+        "asset-packaging-guide"
+      ]
     }
   ],
   "assets": [
@@ -321,71 +559,6 @@
       "description": "1. oturumda sıfırdan oluşturacağımız Third Person platform sahnesinin referans yerleşim görselleri ve proje klasör şablonu.",
       "url": "#egitmen-link-ekle",
       "buttonLabel": "Rehberi İndir"
-    },
-    {
-      "id": "asset-bp-kit",
-      "title": "Blueprint Referans Paketi (Kapı, Coin & Tuzak)",
-      "category": "Proje Dosyaları",
-      "sessionScope": "Ders 02",
-      "required": false,
-      "version": "UE 5.5 .uasset",
-      "size": "38 MB (.zip)",
-      "platform": "UE5 Ready",
-      "description": "2. ve 3. oturumda adım adım sıfırdan kuracağımız sensörlü kapı, hareketli platform, dönen altın (Coin) ve tuzak zemini Blueprint'lerinin referans dosyaları.",
-      "url": "#egitmen-link-ekle",
-      "buttonLabel": "Referansları İndir"
-    },
-    {
-      "id": "asset-ui-kit",
-      "title": "UMG Oyun Arayüzü İkon & Font Paketi",
-      "category": "Materyal & Doku",
-      "sessionScope": "Ders 04",
-      "required": true,
-      "version": "PNG + TTF",
-      "size": "18 MB (.zip)",
-      "platform": "UE5 Ready",
-      "description": "4. oturumda skor sayacı, can barı (kalp/altın ikonları) ve Kazandın / Tekrar Oyna menüsünde kullanacağımız telifsiz arayüz ikonları ve oyun fontu.",
-      "url": "#egitmen-link-ekle",
-      "buttonLabel": "UI Paketini İndir"
-    },
-    {
-      "id": "asset-sfx-vfx",
-      "title": "Altın Çın Sesi, Tuzak SFX & Niagara Kıvılcım Paketi",
-      "category": "3D Asset Paketleri",
-      "sessionScope": "Ders 05",
-      "required": true,
-      "version": "WAV 44.1kHz + VFX",
-      "size": "65 MB (.zip)",
-      "platform": "UE5 Ready",
-      "description": "5. oturumda coin toplama 'çın' sesi, hasar alma sesi, kapı açılma sesi ve kıvılcım parçacık efektleri için hazırlanmış ücretsiz ses ve efekt dosyaları.",
-      "url": "#egitmen-link-ekle",
-      "buttonLabel": "Ses & Efekt İndir"
-    },
-    {
-      "id": "asset-env-pack",
-      "title": "Örnek Fab Çevre Modelleri Listesi (Ağaç, Kaya, Zemin)",
-      "category": "3D Asset Paketleri",
-      "sessionScope": "Ders 05",
-      "required": false,
-      "version": "Fab Ücretsiz",
-      "size": "Online Liste",
-      "platform": "UE5 Ready",
-      "description": "5. oturumda sahnemizi süslerken kullanacağımız düşük poligonlu ve hızlı inen ücretsiz Fab ağaç/kaya/çevre paketlerinin doğrudan bağlantıları.",
-      "url": "https://www.fab.com/search?is_free=1",
-      "buttonLabel": "Ücretsiz Fab Modelleri"
-    },
-    {
-      "id": "asset-packaging-guide",
-      "title": "Visual Studio Build Tools (Windows .exe Paketleme İçin)",
-      "category": "Uygulamalar",
-      "sessionScope": "Ders 06",
-      "required": false,
-      "version": "VS 2022 Community",
-      "size": "~4 GB",
-      "platform": "Windows 10/11",
-      "description": "6. oturumda tamamlanan oyunu bağımsız .exe olarak paketlerken Windows SDK / C++ araçları gerekirse kullanılacak resmi kurulum aracı.",
-      "url": "https://visualstudio.microsoft.com/downloads/",
-      "buttonLabel": "Resmi Sayfaya Git"
     }
   ]
 }
