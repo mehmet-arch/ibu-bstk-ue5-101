@@ -40,9 +40,9 @@
         "label": "1. Parça",
         "timeRange": "18:00 – 18:40",
         "durationMin": 40,
-        "url": "https://zoom.us/j/89102451101?pwd=UE5101PART1",
-        "meetingId": "891 0245 1101",
-        "passcode": "UE5101",
+        "url": "https://us04web.zoom.us/j/9592985781?pwd=t8WOkaCa6j7lLMnpnECD3ldpPTLn2o.1",
+        "meetingId": "959 298 5781",
+        "passcode": "",
         "status": "active"
       },
       {
@@ -50,9 +50,9 @@
         "label": "2. Parça",
         "timeRange": "18:45 – 19:25",
         "durationMin": 40,
-        "url": "https://zoom.us/j/89102451102?pwd=UE5101PART2",
-        "meetingId": "891 0245 1102",
-        "passcode": "UE5101",
+        "url": "https://us04web.zoom.us/j/9592985781?pwd=t8WOkaCa6j7lLMnpnECD3ldpPTLn2o.1",
+        "meetingId": "959 298 5781",
+        "passcode": "",
         "status": "upcoming"
       },
       {
@@ -60,9 +60,9 @@
         "label": "3. Parça",
         "timeRange": "19:30 – 20:00",
         "durationMin": 30,
-        "url": "https://zoom.us/j/89102451103?pwd=UE5101PART3",
-        "meetingId": "891 0245 1103",
-        "passcode": "UE5101",
+        "url": "https://us04web.zoom.us/j/9592985781?pwd=t8WOkaCa6j7lLMnpnECD3ldpPTLn2o.1",
+        "meetingId": "959 298 5781",
+        "passcode": "",
         "status": "upcoming"
       }
     ]
