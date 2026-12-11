@@ -1038,31 +1038,70 @@ function updateCountdownValues() {
 }
 
 /* ==========================================================================
-   VIEW 2: CURRICULUM, REPLAYS (SINGLE & 3-PART) & LECTURE NOTES
+   VIEW 2: CURRICULUM, REPLAYS (3-PART VIDEO FIRST + OPTIONAL MERGED) & NOTES
    ========================================================================== */
-function getSessionReplaySources(session) {
-  const sources = [];
-  const mainRaw = String(session?.replayUrl || '').trim();
-  const rawParts = Array.isArray(session?.replayParts) ? session.replayParts : [];
-  const validParts = rawParts
-    .map((p, idx) => ({
-      label: String(p?.label || `${idx + 1}. Parça`).trim() || `${idx + 1}. Parça`,
-      rawUrl: String(p?.url || '').trim()
-    }))
-    .filter((p) => p.rawUrl.length > 0);
+const DEFAULT_REPLAY_TIME_RANGES = ['18:00 – 18:40', '18:45 – 19:25', '19:30 – 20:00'];
 
-  if (mainRaw) {
+function getDefaultReplayPartTitle(session, idx) {
+  const ch = Array.isArray(session?.chapters) ? session.chapters[idx] : null;
+  if (ch?.title) {
+    const raw = String(ch.title).trim();
+    const prefix = `${idx + 1}. Parça:`;
+    if (raw.startsWith(prefix)) return raw.slice(prefix.length).trim();
+    return raw;
+  }
+  return `${idx + 1}. Parça Kaydı`;
+}
+
+function getSessionReplayPartSlots(session) {
+  const rawParts = Array.isArray(session?.replayParts) ? session.replayParts : [];
+  return [0, 1, 2].map((idx) => {
+    const src = rawParts[idx] || {};
+    return {
+      part: idx + 1,
+      label: String(src.label || `${idx + 1}. Parça`).trim() || `${idx + 1}. Parça`,
+      timeRange: String(src.timeRange || DEFAULT_REPLAY_TIME_RANGES[idx]).trim(),
+      title: String(src.title ?? '').trim() || getDefaultReplayPartTitle(session, idx),
+      url: String(src.url || '').trim()
+    };
+  });
+}
+
+function getSessionReplayStats(session) {
+  const slots = getSessionReplayPartSlots(session);
+  const uploadedParts = slots.filter((p) => p.url.length > 0).length;
+  const hasMerged = String(session?.replayUrl || '').trim().length > 0;
+  return { slots, uploadedParts, totalParts: 3, hasMerged };
+}
+
+function getSessionReplaySources(session) {
+  const { slots, hasMerged } = getSessionReplayStats(session);
+  const sources = slots.map((p) => ({
+    key: `part-${p.part}`,
+    part: p.part,
+    label: p.label,
+    timeRange: p.timeRange,
+    title: p.title,
+    rawUrl: p.url,
+    isMerged: false
+  }));
+  if (hasMerged) {
     sources.push({
-      label: validParts.length ? 'Tam Kayıt' : 'Ders Kaydı',
-      rawUrl: mainRaw
+      key: 'merged',
+      part: 0,
+      label: 'Tam Kayıt',
+      timeRange: `${session?.startTime || '18:00'} – ${session?.endTime || '20:00'}`,
+      title: 'Birleştirilmiş Tek Video Kaydı',
+      rawUrl: String(session.replayUrl).trim(),
+      isMerged: true
     });
   }
-  validParts.forEach((p) => sources.push(p));
   return sources;
 }
 
 function hasSessionReplay(session) {
-  return getSessionReplaySources(session).length > 0;
+  const stats = getSessionReplayStats(session);
+  return stats.uploadedParts > 0 || stats.hasMerged;
 }
 
 function renderLessonsView() {
@@ -1149,9 +1188,13 @@ function renderLessonsView() {
   });
 
   document.getElementById('download-notes-md-btn')?.addEventListener('click', () => downloadMarkdownNotes(active));
-  document.getElementById('open-admin-for-replay-btn')?.addEventListener('click', () => {
+  document.getElementById('open-admin-for-replay-btn')?.addEventListener('click', (e) => {
+    const focusPart = e.currentTarget?.dataset?.focusPart || '1';
     state.adminSessionId = active.id;
     requestAdminAccess('sessions');
+    setTimeout(() => {
+      document.getElementById(`adm-ses-replay-p${focusPart}`)?.focus();
+    }, 60);
   });
 
   detail.querySelectorAll('[data-chapter-time]').forEach((btn) => {
@@ -1368,75 +1411,125 @@ function resolveReplaySource(rawUrl) {
 
 function buildReplayPlayerHtml(session) {
   const sources = getSessionReplaySources(session);
+  const { uploadedParts, hasMerged } = getSessionReplayStats(session);
   const authed = isAdminAuthenticated();
 
-  if (!sources.length) {
+  // Pick saved part, or auto-pick first available uploaded video (default 0 -> 1. Parça)
+  let activeIdx = state.selectedReplayPartBySession[session.id];
+  if (typeof activeIdx !== 'number' || activeIdx < 0 || activeIdx >= sources.length) {
+    const firstReadyIdx = sources.findIndex((s) => s.rawUrl.length > 0);
+    activeIdx = firstReadyIdx !== -1 ? firstReadyIdx : 0;
+  }
+  state.selectedReplayPartBySession[session.id] = activeIdx;
+  const activeSource = sources[activeIdx];
+
+  const headerBadgeText = hasMerged && uploadedParts === 0
+    ? 'Tek Birleştirilmiş Kayıt Hazır'
+    : `${uploadedParts} / 3 Video Parçası Yayında`;
+
+  const partCards = sources.filter((s) => !s.isMerged);
+  const mergedSourceIdx = sources.findIndex((s) => s.isMerged);
+
+  const partsSectionHtml = `
+    <div class="replay-parts-header">
+      <span class="replay-parts-header-title">Ders Kaydı Parçaları (3 × 40 Dk)</span>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <span class="badge ${uploadedParts === 3 || hasMerged ? 'badge-recorded' : uploadedParts > 0 ? 'badge-upcoming' : 'badge-muted'}">
+          ${headerBadgeText}
+        </span>
+        ${
+          mergedSourceIdx !== -1
+            ? `<button type="button" class="replay-part-btn ${activeIdx === mergedSourceIdx ? 'is-active' : ''}" data-replay-part-idx="${mergedSourceIdx}">Tam Kayıt (Tek Video)</button>`
+            : ''
+        }
+      </div>
+    </div>
+    <div class="replay-parts-cards" role="tablist" aria-label="Ders kaydı 3 parça seçimi">
+      ${partCards
+        .map((src, idx) => {
+          const isReady = src.rawUrl.length > 0;
+          const isActive = idx === activeIdx;
+          return `
+            <button type="button" class="replay-part-card ${isActive ? 'is-active' : ''} ${isReady ? '' : 'is-empty'}" data-replay-part-idx="${idx}" role="tab" aria-selected="${isActive}">
+              <div class="replay-part-card-top">
+                <span class="replay-part-card-label">${escapeHtml(src.label)}</span>
+                <span class="badge ${isReady ? 'badge-recorded' : 'badge-muted'}">${isReady ? 'Hazır' : 'Bekleniyor'}</span>
+              </div>
+              <span class="replay-part-card-time">${escapeHtml(src.timeRange)}</span>
+              <span class="replay-part-card-title">${escapeHtml(src.title)}</span>
+            </button>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+
+  const prevIdx = activeIdx > 0 ? activeIdx - 1 : -1;
+  const nextIdx = activeIdx < sources.length - 1 ? activeIdx + 1 : -1;
+  const partNavHtml = `
+    <div class="replay-part-nav">
+      <span style="font-size: 12.5px; color: var(--text-secondary);">
+        Şu an seçili: <strong style="color: var(--text-primary);">${escapeHtml(activeSource.label)}</strong> · ${escapeHtml(activeSource.title)}
+      </span>
+      <div class="replay-part-nav-btns">
+        ${prevIdx !== -1 ? `<button type="button" class="btn btn-ghost btn-sm" data-replay-part-idx="${prevIdx}">← ${escapeHtml(sources[prevIdx].label)}</button>` : ''}
+        ${nextIdx !== -1 ? `<button type="button" class="btn btn-secondary btn-sm" data-replay-part-idx="${nextIdx}">${escapeHtml(sources[nextIdx].label)} →</button>` : ''}
+      </div>
+    </div>
+  `;
+
+  if (!activeSource.rawUrl) {
     const { end } = getSessionBounds(session);
     const isPast = !Number.isNaN(end) && Date.now() > end;
+    const targetPartNum = activeSource.part || 1;
     return `
+      ${partsSectionHtml}
       <div class="replay-player">
         <div class="replay-empty">
           <span class="badge ${isPast ? 'badge-muted' : 'badge-upcoming'}" style="margin-bottom: 12px;">
-            ${isPast ? 'Tamamlandı · Kayıt Bekleniyor' : 'Kayıt Planlandı'}
+            ${escapeHtml(activeSource.label)} · ${isPast ? 'Yüklenmeyi Bekliyor' : 'Planlandı'}
           </span>
-          <h4>Ders Tekrarı Yayınlanmayı Bekliyor</h4>
-          <p>${formatDateTr(session.date)} (${session.startTime}–${session.endTime}) canlı Zoom dersi tamamlandıktan sonra ders kaydı burada izlenebilir olacak.</p>
-          ${authed ? `<button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn">Eğitmen: Video Kayıt Linki Ekle</button>` : ''}
+          <h4>${escapeHtml(activeSource.label)} Kaydı Henüz Eklenmedi</h4>
+          <p>${formatDateTr(session.date)} (${escapeHtml(activeSource.timeRange)}) bölümünün video kaydı yüklendiğinde doğrudan burada izlenebilir olacak.</p>
+          ${authed ? `<button type="button" class="btn btn-primary btn-sm" id="open-admin-for-replay-btn" data-focus-part="${targetPartNum}">Eğitmen: ${escapeHtml(activeSource.label)} Videosunu Ekle</button>` : ''}
         </div>
       </div>
+      ${partNavHtml}
     `;
   }
 
-  const savedIdx = Number(state.selectedReplayPartBySession[session.id] || 0);
-  const activeIdx = Math.min(Math.max(0, savedIdx), sources.length - 1);
-  state.selectedReplayPartBySession[session.id] = activeIdx;
-  const activeSource = sources[activeIdx];
   const resolved = resolveReplaySource(activeSource.rawUrl);
 
-  const partsBarHtml =
-    sources.length > 1
-      ? `
-        <div class="replay-parts-bar" role="tablist" aria-label="Ders kaydı parçaları">
-          ${sources
-            .map(
-              (src, idx) => `
-            <button type="button" class="replay-part-btn ${idx === activeIdx ? 'is-active' : ''}" data-replay-part-idx="${idx}">
-              ${escapeHtml(src.label)}
-            </button>
-          `
-            )
-            .join('')}
-        </div>
-      `
-      : '';
-
   if (resolved.type === 'invalid') {
+    const targetPartNum = activeSource.part || 1;
     return `
-      ${partsBarHtml}
+      ${partsSectionHtml}
       <div class="replay-player">
         <div class="replay-external-card">
           <span class="badge badge-muted">Geçersiz Video Bağlantısı</span>
-          <h4>Bu parça için geçerli bir https:// bağlantısı bulunamadı</h4>
+          <h4>${escapeHtml(activeSource.label)} için geçerli bir https:// bağlantısı bulunamadı</h4>
           <p>Eğitmen panelinden geçerli bir YouTube, Google Drive, Vimeo veya MP4 bağlantısı (https://...) girin.</p>
-          ${authed ? `<button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn">Eğitmen: Bağlantıyı Düzenle</button>` : ''}
+          ${authed ? `<button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn" data-focus-part="${targetPartNum}">Eğitmen: Bağlantıyı Düzenle</button>` : ''}
         </div>
       </div>
+      ${partNavHtml}
     `;
   }
 
   if (resolved.type === 'external') {
     return `
-      ${partsBarHtml}
+      ${partsSectionHtml}
       <div class="replay-player">
         <div class="replay-external-card">
           <span class="badge badge-cyan">${escapeHtml(resolved.provider)}</span>
           <h4>${escapeHtml(session.title)} — ${escapeHtml(activeSource.label)}</h4>
           <p>${escapeHtml(resolved.message)}</p>
           <a href="${escapeAttr(resolved.openUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-            Videoyu Yeni Sekmede Aç ↗
+            ${escapeHtml(activeSource.label)} Videosunu Yeni Sekmede Aç ↗
           </a>
         </div>
       </div>
+      ${partNavHtml}
     `;
   }
 
@@ -1446,7 +1539,7 @@ function buildReplayPlayerHtml(session) {
       <div class="replay-player">
         <iframe id="replay-yt-iframe" data-yt-id="${escapeAttr(resolved.ytId)}"
           src="${escapeAttr(resolved.embedUrl)}"
-          title="${escapeAttr(session.title)}"
+          title="${escapeAttr(session.title)} — ${escapeAttr(activeSource.label)}"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerpolicy="strict-origin-when-cross-origin"
           allowfullscreen></iframe>
@@ -1462,7 +1555,7 @@ function buildReplayPlayerHtml(session) {
     mediaHtml = `
       <div class="replay-player">
         <iframe src="${escapeAttr(resolved.embedUrl)}"
-          title="${escapeAttr(session.title)}"
+          title="${escapeAttr(session.title)} — ${escapeAttr(activeSource.label)}"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           referrerpolicy="strict-origin-when-cross-origin"
           allowfullscreen></iframe>
@@ -1474,12 +1567,12 @@ function buildReplayPlayerHtml(session) {
     <div class="replay-fallback-bar">
       <span>Oynatıcı açılmazsa veya doğrudan platformda izlemek isterseniz:</span>
       <a href="${escapeAttr(resolved.openUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm replay-open-ext-btn">
-        Videoyu Yeni Sekmede Aç ↗
+        ${escapeHtml(activeSource.label)} Yeni Sekmede Aç ↗
       </a>
     </div>
   `;
 
-  return `${partsBarHtml}${mediaHtml}${fallbackBarHtml}`;
+  return `${partsSectionHtml}${mediaHtml}${partNavHtml}${fallbackBarHtml}`;
 }
 
 /* ==========================================================================
@@ -1634,19 +1727,32 @@ function closeAdminModal() {
   modal.classList.remove('open');
 }
 
-function buildReplayPartsFromInputs(p1, p2, p3) {
-  const vals = [String(p1 || '').trim(), String(p2 || '').trim(), String(p3 || '').trim()];
-  if (!vals.some(Boolean)) return [];
-  return [
-    { label: '1. Parça', url: vals[0] },
-    { label: '2. Parça', url: vals[1] },
-    { label: '3. Parça', url: vals[2] }
-  ];
+function describeReplayUrlStatus(rawUrl) {
+  const val = String(rawUrl || '').trim();
+  if (!val) return { text: 'Bekleniyor', cls: 'badge-muted' };
+  const resolved = resolveReplaySource(val);
+  if (resolved.type === 'invalid') return { text: 'Geçersiz Link ✕', cls: 'badge-live' };
+  if (resolved.type === 'youtube') return { text: 'YouTube ✓', cls: 'badge-recorded' };
+  if (resolved.type === 'video') return { text: 'MP4 / WebM ✓', cls: 'badge-recorded' };
+  if (resolved.type === 'external') return { text: `${resolved.provider} ↗`, cls: 'badge-cyan' };
+  if (/drive\.google\.com/i.test(resolved.embedUrl)) return { text: 'Google Drive ✓', cls: 'badge-recorded' };
+  if (/vimeo\.com/i.test(resolved.embedUrl)) return { text: 'Vimeo ✓', cls: 'badge-recorded' };
+  return { text: 'Video Linki ✓', cls: 'badge-recorded' };
 }
 
-function getReplayPartInputValue(session, idx) {
-  if (!Array.isArray(session?.replayParts)) return '';
-  return session.replayParts[idx]?.url || '';
+function buildReplayPartsFromAdminInputs(session) {
+  const existing = getSessionReplayPartSlots(session);
+  return [0, 1, 2].map((idx) => {
+    const titleEl = document.getElementById(`adm-ses-replay-t${idx + 1}`);
+    const urlEl = document.getElementById(`adm-ses-replay-p${idx + 1}`);
+    return {
+      part: idx + 1,
+      label: existing[idx].label,
+      timeRange: existing[idx].timeRange,
+      title: (titleEl ? titleEl.value.trim() : existing[idx].title) || existing[idx].title,
+      url: urlEl ? urlEl.value.trim() : existing[idx].url
+    };
+  });
 }
 
 function flushActiveAdminForm(silent = true) {
@@ -1722,16 +1828,10 @@ function flushActiveAdminForm(silent = true) {
     const nextChapters = parseTextToPairs(document.getElementById('adm-sess-chapters')?.value, 'time', 'title');
     const nextShortcuts = parseTextToPairs(document.getElementById('adm-sess-shortcuts')?.value, 'keys', 'desc');
     const nextReplay = document.getElementById('adm-sess-replay')?.value.trim() ?? '';
-    const nextReplayParts = buildReplayPartsFromInputs(
-      document.getElementById('adm-ses-replay-p1')?.value,
-      document.getElementById('adm-ses-replay-p2')?.value,
-      document.getElementById('adm-ses-replay-p3')?.value
-    );
+    const nextReplayParts = buildReplayPartsFromAdminInputs(current);
     const nextNotes = document.getElementById('adm-sess-notes')?.value ?? current.notes;
 
-    const curReplayPartsNorm = Array.isArray(current.replayParts) && current.replayParts.some((p) => (p?.url || '').trim())
-      ? current.replayParts.map((p, i) => ({ label: p?.label || `${i + 1}. Parça`, url: String(p?.url || '').trim() }))
-      : [];
+    const curReplayPartsNorm = getSessionReplayPartSlots(current);
 
     const changed =
       current.title !== nextTitle ||
@@ -1759,11 +1859,7 @@ function flushActiveAdminForm(silent = true) {
     current.chapters = nextChapters;
     current.shortcuts = nextShortcuts;
     current.replayUrl = nextReplay;
-    if (nextReplayParts.length) {
-      current.replayParts = nextReplayParts;
-    } else {
-      delete current.replayParts;
-    }
+    current.replayParts = nextReplayParts;
     current.status = hasSessionReplay(current) ? 'recorded' : 'upcoming';
     current.notes = nextNotes;
 
@@ -2085,16 +2181,77 @@ function renderAdminBody() {
     const sessions = state.data.sessions;
     const current = sessions.find((s) => s.id === state.adminSessionId) || sessions[0];
     state.adminSessionId = current.id;
+    const replaySlots = getSessionReplayPartSlots(current);
+    const uploadedCount = replaySlots.filter((p) => p.url.length > 0).length;
+    const hasMergedReplay = String(current.replayUrl || '').trim().length > 0;
 
     body.innerHTML = `
       <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
         <select class="input-control" id="adm-pick-session" style="flex: 1; min-width: 240px;">
-          ${sessions.map((s) => `<option value="${escapeAttr(s.id)}" ${s.id === current.id ? 'selected' : ''}>Oturum 0${s.number} — ${escapeHtml(s.title)}</option>`).join('')}
+          ${sessions
+            .map((s) => {
+              const st = getSessionReplayStats(s);
+              const suffix = st.uploadedParts > 0 ? ` (${st.uploadedParts}/3 Video)` : st.hasMerged ? ' (Tek Kayıt)' : '';
+              return `<option value="${escapeAttr(s.id)}" ${s.id === current.id ? 'selected' : ''}>Oturum 0${s.number} — ${escapeHtml(s.title)}${suffix}</option>`;
+            })
+            .join('')}
         </select>
         <div style="display: flex; gap: 8px;">
           <button type="button" class="btn btn-secondary btn-sm" id="adm-add-session-btn">+ Yeni Ders Ekle</button>
           ${sessions.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" id="adm-del-session-btn">Oturumu Sil</button>` : ''}
         </div>
+      </div>
+
+      <!-- 3-PART VIDEO RECORDING UPLOAD PANEL (FRONT & CENTER) -->
+      <div class="adm-replay-panel">
+        <div class="adm-replay-panel-head">
+          <div>
+            <div class="adm-replay-panel-title">Ders Kayıtları — 3 Parça Video Yükle (YouTube / Google Drive / Vimeo / MP4)</div>
+            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+              Her 40 dakikalık Zoom kaydının linkini ilgili parçaya yapıştırıp alttan <strong>GitHub'a Canlı Yayınla</strong> butonuna basmanız yeterlidir.
+            </div>
+          </div>
+          <span class="badge ${uploadedCount === 3 ? 'badge-recorded' : uploadedCount > 0 ? 'badge-upcoming' : 'badge-muted'}" id="adm-replay-count-badge">
+            ${uploadedCount} / 3 Video Hazır
+          </span>
+        </div>
+
+        <div class="adm-replay-rows">
+          ${replaySlots
+            .map((slot, idx) => {
+              const n = idx + 1;
+              const status = describeReplayUrlStatus(slot.url);
+              return `
+                <div class="adm-replay-row">
+                  <div class="adm-replay-row-head">
+                    <div class="adm-replay-row-meta">
+                      <span>${escapeHtml(slot.label)}</span>
+                      <span class="adm-replay-row-time">${escapeHtml(slot.timeRange)}</span>
+                    </div>
+                    <span class="badge ${status.cls}" id="adm-replay-status-${n}">${escapeHtml(status.text)}</span>
+                  </div>
+                  <div class="adm-replay-row-fields">
+                    <input class="input-control" id="adm-ses-replay-t${n}" value="${escapeAttr(slot.title)}" placeholder="${n}. Parça konu başlığı" aria-label="${n}. Parça başlığı" />
+                    <input class="input-control" id="adm-ses-replay-p${n}" value="${escapeAttr(slot.url)}" placeholder="https://youtu.be/... veya Google Drive / Vimeo / MP4 linki" aria-label="${n}. Parça video linki" />
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <button type="button" class="btn btn-primary btn-sm" id="adm-save-replays-fast-btn">3 Video Kaydını Taslağa Kaydet</button>
+          <span style="font-size: 11.5px; color: var(--text-muted);">Google Drive linklerinde paylaşım ayarının "Bağlantıya sahip herkes → Görüntüleyen" olmasına dikkat edin.</span>
+        </div>
+
+        <details class="adm-replay-optional" ${hasMergedReplay ? 'open' : ''}>
+          <summary>Opsiyonel: 3 parçayı tek videoda birleştirdiyseniz (Tam Kayıt linki ekle)</summary>
+          <div class="form-field" style="margin-top: 8px;">
+            <label for="adm-sess-replay">Tek Birleştirilmiş Video Linki (Opsiyonel)</label>
+            <input class="input-control" id="adm-sess-replay" value="${escapeAttr(current.replayUrl || '')}" placeholder="https://youtu.be/... (Opsiyonel)" />
+          </div>
+        </details>
       </div>
 
       <div class="form-grid">
@@ -2126,30 +2283,6 @@ function renderAdminBody() {
           <label for="adm-sess-agenda">Ders Konuları / Oturum Akışı (Her satır: SAAT | KONU)</label>
           <textarea class="input-control" id="adm-sess-agenda" style="min-height: 115px;">${escapeHtml(formatPairsToText(current.agenda, 'time', 'topic'))}</textarea>
         </div>
-        <div class="form-field full">
-          <label for="adm-sess-replay">Ders Tekrarı Video Linki — Tek Birleştirilmiş Kayıt (YouTube, Drive, Vimeo veya MP4)</label>
-          <input class="input-control" id="adm-sess-replay" value="${escapeAttr(current.replayUrl || '')}" placeholder="https://youtu.be/... veya https://www.youtube.com/watch?v=..." />
-        </div>
-        <div class="form-field full">
-          <label>Opsiyonel 3 Parçalı Kayıt Linkleri (3 × 40 Dk Ayrı Zoom Kaydı Varsa)</label>
-          <div class="adm-replay-parts-grid">
-            <div class="form-field">
-              <label for="adm-ses-replay-p1">1. Parça Linki</label>
-              <input class="input-control" id="adm-ses-replay-p1" value="${escapeAttr(getReplayPartInputValue(current, 0))}" placeholder="https://youtu.be/... (Opsiyonel)" />
-            </div>
-            <div class="form-field">
-              <label for="adm-ses-replay-p2">2. Parça Linki</label>
-              <input class="input-control" id="adm-ses-replay-p2" value="${escapeAttr(getReplayPartInputValue(current, 1))}" placeholder="https://youtu.be/... (Opsiyonel)" />
-            </div>
-            <div class="form-field">
-              <label for="adm-ses-replay-p3">3. Parça Linki</label>
-              <input class="input-control" id="adm-ses-replay-p3" value="${escapeAttr(getReplayPartInputValue(current, 2))}" placeholder="https://youtu.be/... (Opsiyonel)" />
-            </div>
-          </div>
-          <span style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; display: block;">
-            Tek video yüklüyorsanız yukarıdaki ana alanı doldurmanız yeterlidir. 3 parça girerseniz öğrencilere 1. / 2. / 3. Parça sekmeleri gösterilir.
-          </span>
-        </div>
         <div class="form-field">
           <label for="adm-sess-chapters">Video Zaman Damgaları (Her satır: 00:00 | Bölüm Başlığı)</label>
           <textarea class="input-control" id="adm-sess-chapters" style="min-height: 95px;">${escapeHtml(formatPairsToText(current.chapters, 'time', 'title'))}</textarea>
@@ -2164,9 +2297,39 @@ function renderAdminBody() {
         </div>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-primary" id="adm-save-session-btn">Ders Başlığı, Konular &amp; Notları Kaydet</button>
+        <button type="button" class="btn btn-primary" id="adm-save-session-btn">Tüm Oturum Bilgilerini Kaydet</button>
       </div>
     `;
+
+    // Live URL provider badge updates as instructor pastes any of the 3 links
+    [1, 2, 3].forEach((n) => {
+      const inp = document.getElementById(`adm-ses-replay-p${n}`);
+      const badge = document.getElementById(`adm-replay-status-${n}`);
+      inp?.addEventListener('input', () => {
+        const st = describeReplayUrlStatus(inp.value);
+        if (badge) {
+          badge.className = `badge ${st.cls}`;
+          badge.textContent = st.text;
+        }
+        const filled = [1, 2, 3].filter((k) => (document.getElementById(`adm-ses-replay-p${k}`)?.value || '').trim().length > 0).length;
+        const cntBadge = document.getElementById('adm-replay-count-badge');
+        if (cntBadge) {
+          cntBadge.className = `badge ${filled === 3 ? 'badge-recorded' : filled > 0 ? 'badge-upcoming' : 'badge-muted'}`;
+          cntBadge.textContent = `${filled} / 3 Video Hazır`;
+        }
+      });
+    });
+
+    document.getElementById('adm-save-replays-fast-btn').addEventListener('click', () => {
+      const saved = flushActiveAdminForm(true);
+      renderAdminBody();
+      const cnt = getSessionReplayStats(current).uploadedParts;
+      showToast(
+        saved
+          ? `Oturum 0${current.number} video kayıtları kaydedildi (${cnt}/3 video). Canlıya almak için GitHub'a Canlı Yayınla butonuna basın.`
+          : `Oturum 0${current.number} video kayıtları zaten güncel (${cnt}/3 video).`
+      );
+    });
 
     document.getElementById('adm-pick-session').addEventListener('change', (e) => {
       flushActiveAdminForm(true);
@@ -2193,6 +2356,11 @@ function renderAdminBody() {
           { time: '19:30', topic: '3. Parça (30 dk): Soru-Cevap' }
         ],
         replayUrl: '',
+        replayParts: [
+          { part: 1, label: '1. Parça', timeRange: '18:00 – 18:40', title: 'Konu Girişi', url: '' },
+          { part: 2, label: '2. Parça', timeRange: '18:45 – 19:25', title: 'Uygulama', url: '' },
+          { part: 3, label: '3. Parça', timeRange: '19:30 – 20:00', title: 'Soru-Cevap', url: '' }
+        ],
         replayDuration: '02:00:00',
         chapters: [{ time: '00:00', title: '1. Parça: Giriş' }],
         shortcuts: [],
@@ -2653,7 +2821,14 @@ function formatInlineMd(text) {
 
 function getSessionBadge(session, isLive) {
   if (isLive) return '<span class="badge badge-live">● Canlı</span>';
-  if (hasSessionReplay(session) || session.status === 'recorded') {
+  const stats = getSessionReplayStats(session);
+  if (stats.uploadedParts === 3) {
+    return '<span class="badge badge-recorded">Kayıt Yayında (3/3)</span>';
+  }
+  if (stats.uploadedParts > 0) {
+    return `<span class="badge badge-recorded">Kayıt (${stats.uploadedParts}/3)</span>`;
+  }
+  if (stats.hasMerged || session.status === 'recorded') {
     return '<span class="badge badge-recorded">Kayıt Yayında</span>';
   }
   const { end } = getSessionBounds(session);
