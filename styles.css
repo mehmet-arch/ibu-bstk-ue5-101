@@ -1689,25 +1689,191 @@ button {
   color: var(--status-ready);
 }
 
-/* Admin 3-Part Optional Replay Inputs Grid */
-.adm-replay-parts-grid {
-  grid-column: 1 / -1;
+/* Student 3-Part Video Recording Selector Cards */
+.replay-parts-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.replay-parts-header-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.replay-parts-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 14px;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.replay-part-card {
+  text-align: left;
+  padding: 12px 13px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 140ms var(--ease);
 }
 
-.adm-replay-parts-grid > .adm-replay-parts-help,
-.adm-replay-parts-grid > p {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 12px;
+.replay-part-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.replay-part-card.is-active {
+  background: var(--bg-hover);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 1px rgba(229, 154, 56, 0.25);
+}
+
+.replay-part-card.is-empty {
+  opacity: 0.72;
+}
+
+.replay-part-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.replay-part-card-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.replay-part-card-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-cyan);
+}
+
+.replay-part-card-title {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.replay-part-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.replay-part-nav-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Admin 3-Part Video Upload Card */
+.adm-replay-panel {
+  padding: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-replay-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adm-replay-panel-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-amber);
+}
+
+.adm-replay-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-replay-row {
+  padding: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-replay-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adm-replay-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.adm-replay-row-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-muted);
-  line-height: 1.45;
+}
+
+.adm-replay-row-fields {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.9fr) minmax(0, 1.5fr);
+  gap: 8px;
+}
+
+.adm-replay-optional {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+}
+
+.adm-replay-optional summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+@media (max-width: 720px) {
+  .replay-parts-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-replay-row-fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 .form-grid {

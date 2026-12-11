@@ -101,6 +101,29 @@
         }
       ],
       "replayUrl": "",
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Epic Games Launcher ve Third Person Proje Açma",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Viewport, Content Drawer, Outliner, Details & Toolbar",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Basamak/Platform Dizilimi ve Play Test",
+          "url": ""
+        }
+      ],
       "replayDuration": "02:00:00",
       "chapters": [
         {
@@ -182,6 +205,29 @@
         }
       ],
       "replayUrl": "",
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Değişkenler (Integer, Float, Boolean)",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "BeginPlay, ActorBeginOverlap ve Branch (If-Else)",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Sensörlü Otomatik Kapı / Hareketli Platform Uygulaması",
+          "url": ""
+        }
+      ],
       "replayDuration": "02:00:00",
       "chapters": [
         {
@@ -257,6 +303,29 @@
         }
       ],
       "replayUrl": "",
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Third Person Character Yapısı ve Değişkenler",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Collision Presets ve Cast To Mantığı",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Dönen Altın (Coin) ve Tuzak Zemini Uygulaması",
+          "url": ""
+        }
+      ],
       "replayDuration": "02:00:00",
       "chapters": [
         {
@@ -328,6 +397,29 @@
         }
       ],
       "replayUrl": "",
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Widget Blueprint ve Anchor (Hizalama) Mantığı",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Add to Viewport, Can Barı ve Skor Binding",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Kazandın / Tekrar Oyna Menüsü ve Fare İmleci",
+          "url": ""
+        }
+      ],
       "replayDuration": "02:00:00",
       "chapters": [
         {
@@ -395,6 +487,29 @@
         }
       ],
       "replayUrl": "",
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Parlak Altın Materyali (PBR Material Editor)",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Çın Sesi (Play Sound) ve Kıvılcım Efekti (Niagara)",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Fab Üzerinden 3D Çevre Assetleri İçe Aktarma",
+          "url": ""
+        }
+      ],
       "replayDuration": "02:00:00",
       "chapters": [
         {
@@ -468,6 +583,29 @@
         }
       ],
       "replayUrl": "",
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Open Level ile Bölüm Geçiş Kapısı",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Print String ve Blueprint Hata Ayıklama",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Windows (.exe) Paketleme ve Eğitim Kapanışı",
+          "url": ""
+        }
+      ],
       "replayDuration": "02:00:00",
       "chapters": [
         {
