@@ -286,11 +286,15 @@
       </div>
 
       <div class="modal-footer">
-        <span style="font-size: 12px; color: var(--text-muted);">
-          Değişiklikler anında önizlenir. Herkesin görmesi için <code>course-data.json</code> indirip GitHub'a yükleyin.
-        </span>
-        <div style="display: flex; gap: 8px;">
+        <div class="modal-footer-status">
+          <span class="adm-draft-badge is-synced" id="adm-draft-badge">Canlı ile Senkron</span>
+          <span class="modal-footer-hint">
+            Tek tıkla tüm öğrencilere göndermek için <strong>GitHub'a Canlı Yayınla</strong> butonunu kullanın (yedek: <code>course-data.json</code> indir).
+          </span>
+        </div>
+        <div class="modal-footer-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="export-json-quick-btn">course-data.json İndir</button>
+          <button type="button" class="btn btn-live btn-sm" id="adm-footer-publish-btn">GitHub'a Canlı Yayınla</button>
           <button type="button" class="btn btn-primary btn-sm" id="admin-done-btn">Tamam</button>
         </div>
       </div>

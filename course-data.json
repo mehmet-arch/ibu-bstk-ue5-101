@@ -28,7 +28,7 @@
   },
   "liveConfig": {
     "mode": "scheduled",
-    "activeSessionId": "session-1",
+    "activeSessionId": "session-2",
     "activePartIndex": 0,
     "platform": "zoom",
     "autoRefreshSeconds": 20,

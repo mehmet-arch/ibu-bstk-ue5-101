@@ -1060,7 +1060,7 @@ button {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1089,6 +1089,108 @@ button {
   margin: 0 0 16px;
   font-size: 13.5px;
   color: var(--text-secondary);
+}
+
+/* 3-Part Recording Switcher Bar */
+.replay-parts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.replay-part-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+}
+
+.replay-part-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+}
+
+.replay-part-btn.is-active {
+  background: var(--accent-amber-soft);
+  border-color: rgba(229, 154, 56, 0.5);
+  color: var(--accent-amber);
+}
+
+/* Always-Visible External Open Fallback Bar */
+.replay-fallback-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.replay-open-ext-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--accent-cyan);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+}
+
+.replay-open-ext-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-cyan);
+  color: var(--text-primary);
+}
+
+/* Non-Embeddable (e.g., Zoom Cloud) External Video Card */
+.replay-external-card {
+  text-align: center;
+  padding: 28px 24px;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.replay-external-card h4 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.replay-external-card p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
 }
 
 .chapters-grid {
@@ -1182,6 +1284,21 @@ button {
   color: var(--accent-cyan);
   padding: 2px 6px;
   border-radius: 4px;
+}
+
+.notes-prose a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-decoration-color: rgba(88, 166, 216, 0.45);
+  text-underline-offset: 3px;
+  font-weight: 500;
+  word-break: break-word;
+  transition: color 150ms var(--ease), text-decoration-color 150ms var(--ease);
+}
+
+.notes-prose a:hover {
+  color: var(--accent-amber);
+  text-decoration-color: var(--accent-amber);
 }
 
 .notes-prose blockquote {
@@ -1511,9 +1628,86 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 24px;
+  padding: 14px 24px;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-inset);
+}
+
+.modal-footer-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.modal-footer-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.modal-footer-hint strong {
+  color: var(--text-secondary);
+}
+
+.modal-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Admin Draft Sync Status Badge */
+.adm-draft-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.adm-draft-badge.has-draft {
+  background: var(--accent-amber-soft);
+  border-color: rgba(229, 154, 56, 0.45);
+  color: var(--accent-amber);
+}
+
+.adm-draft-badge.is-synced {
+  background: var(--status-ready-soft);
+  border-color: rgba(52, 199, 123, 0.35);
+  color: var(--status-ready);
+}
+
+/* Admin 3-Part Optional Replay Inputs Grid */
+.adm-replay-parts-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.adm-replay-parts-grid > .adm-replay-parts-help,
+.adm-replay-parts-grid > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .form-grid {
@@ -1671,6 +1865,24 @@ button {
 
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .adm-replay-parts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .replay-player {
+    min-height: 220px;
+  }
+
+  .replay-fallback-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 
   .stage-scrim {

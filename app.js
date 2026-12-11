@@ -2,23 +2,31 @@
    İBÜ BSTK — Unreal Engine 5 101 Education Portal
    Zero-dependency Vanilla JavaScript
    - Passcode-Protected Instructor Panel (SHA-256)
-   - 40-Min Rapid Zoom Link Switcher
-   - Full Curriculum (Titles, Topics, Agenda, Chapters, Shortcuts, Notes) Editor
+   - TRT (+03:00) Auto-Advancing Schedule & 60-Min Live Overtime Grace
+   - 40-Min Rapid Zoom Link Switcher & Full Live Polling
+   - Single + 3-Part Video Replays, Safe URL/Markdown Parser & Conflict-Checked GitHub Publish
    ========================================================================== */
 
 const STORAGE_DATA_KEY = 'ibu_bstk_ue5_101_data_v5';
+const STORAGE_BASE_SHA_KEY = 'ibu_bstk_ue5_101_base_sha_v1';
+const STORAGE_BASE_HASH_KEY = 'ibu_bstk_ue5_101_base_hash_v1';
 const STORAGE_CHECKS_KEY = 'ibu_bstk_ue5_101_checks_v2';
 const ADMIN_SESSION_KEY = 'ibu_bstk_ue5_101_admin_auth_v1';
 const GITHUB_TOKEN_KEY = 'ibu_bstk_ue5_101_gh_token_v1';
 const GITHUB_REPO = 'mehmet-arch/ibu-bstk-ue5-101';
 const DEFAULT_PASSWORD_HASH = '85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5';
+const COURSE_TZ_OFFSET = '+03:00'; // Turkey Time (TRT, permanent UTC+3)
+const LIVE_OVERTIME_GRACE_MS = 60 * 60 * 1000; // +60 min grace for manual live mode
 
 const state = {
   data: null,
   baseData: null,
+  baseRemoteSha: '',
+  baseDataHash: '',
   currentView: 'live',
   selectedLessonId: 'session-1',
   lessonSubTab: 'replay',
+  selectedReplayPartBySession: {},
   assetCategory: 'Tümü',
   assetSessionFilter: 'ALL',
   assetSearch: '',
@@ -29,11 +37,13 @@ const state = {
   pendingAdminTab: 'zoom',
   countdownTimer: null,
   pollTimer: null,
-  lastZoomSignature: ''
+  lastZoomSignature: '',
+  lastDataSignature: '',
+  lastScheduleTickKey: ''
 };
 
 /* ==========================================================================
-   Passcode Authentication (SHA-256 with Pure-JS Fallback)
+   Passcode Authentication (SHA-256 with Pure-JS Fallback) & Git Blob SHA-1
    ========================================================================== */
 function getExpectedPasswordHash() {
   return state.data?.adminAuth?.passwordHash || DEFAULT_PASSWORD_HASH;
@@ -75,6 +85,35 @@ async function sha256Hex(message) {
       .join('');
   }
   return sha256Fallback(message);
+}
+
+async function computeGitBlobSha(rawText) {
+  if (!(window.crypto && window.crypto.subtle) || typeof rawText !== 'string') {
+    return '';
+  }
+  try {
+    const bodyBytes = new TextEncoder().encode(rawText);
+    const headerBytes = new TextEncoder().encode(`blob ${bodyBytes.length}\0`);
+    const combined = new Uint8Array(headerBytes.length + bodyBytes.length);
+    combined.set(headerBytes, 0);
+    combined.set(bodyBytes, headerBytes.length);
+    const hashBuffer = await window.crypto.subtle.digest('SHA-1', combined);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  } catch {
+    return '';
+  }
+}
+
+function decodeBase64Utf8(base64Str) {
+  const clean = String(base64Str || '').replace(/\s+/g, '');
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 // Pure-JS SHA-256 fallback for non-HTTPS local file:// environments
@@ -169,7 +208,7 @@ function closeAuthModal() {
 }
 
 /* ==========================================================================
-   Initialization
+   Initialization & Data Sync
    ========================================================================== */
 async function init() {
   loadStudentChecks();
@@ -184,13 +223,16 @@ async function loadCourseData(forceFresh = false) {
   try {
     const res = await fetch(`course-data.json?t=${Date.now()}`, { cache: 'no-store' });
     if (res.ok) {
-      state.baseData = await res.json();
+      const rawText = await res.text();
+      state.baseData = JSON.parse(rawText);
+      state.baseRemoteSha = await computeGitBlobSha(rawText);
+      state.baseDataHash = await sha256Hex(JSON.stringify(state.baseData));
     }
   } catch {
     // Fallback if opened via file://
   }
 
-  const saved = !forceFresh ? localStorage.getItem(STORAGE_DATA_KEY) : null;
+  const saved = !forceFresh ? storageGet(STORAGE_DATA_KEY) : null;
   if (saved) {
     try {
       state.data = JSON.parse(saved);
@@ -207,58 +249,164 @@ async function loadCourseData(forceFresh = false) {
     state.data.adminAuth = { passwordHash: DEFAULT_PASSWORD_HASH };
   }
 
-  // Only sync remote Zoom on startup if instructor has no unsaved local draft
+  // Only sync remote JSON on startup if instructor has no unsaved local draft
   if (!saved) {
     await syncRemoteLiveZoom(false, true);
   }
 
   if (state.data.sessions?.length) {
-    const validActive = state.data.sessions.some((s) => s.id === state.data.liveConfig.activeSessionId);
-    if (!validActive) state.data.liveConfig.activeSessionId = state.data.sessions[0].id;
-    state.selectedLessonId = state.data.liveConfig.activeSessionId;
-    state.adminSessionId = state.data.sessions[0].id;
+    const configuredId = state.data.liveConfig?.activeSessionId;
+    const validActive =
+      configuredId === 'auto' || state.data.sessions.some((s) => s.id === configuredId);
+    if (!validActive) {
+      state.data.liveConfig.activeSessionId = state.data.sessions[0].id;
+    }
+    const activeSession = getActiveSession();
+    state.selectedLessonId = activeSession ? activeSession.id : state.data.sessions[0].id;
+    state.adminSessionId = activeSession ? activeSession.id : state.data.sessions[0].id;
   }
 
   state.lastZoomSignature = getZoomSignature();
+  state.lastDataSignature = getFullDataSignature();
+  state.lastScheduleTickKey = getScheduleTickKey();
+  updateAdminDraftBadge();
 }
 
-async function syncRemoteLiveZoom(notifyIfChanged = true, forceOverwrite = false) {
-  // Never clobber an instructor's active local edits during background polling
-  if (!forceOverwrite && (isAdminAuthenticated() || localStorage.getItem(STORAGE_DATA_KEY))) {
-    return false;
+function storageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function hasUnsavedLocalDraft() {
+  return Boolean(storageGet(STORAGE_DATA_KEY));
+}
+
+function clearLocalDraftStorage() {
+  try {
+    localStorage.removeItem(STORAGE_DATA_KEY);
+    localStorage.removeItem(STORAGE_BASE_SHA_KEY);
+    localStorage.removeItem(STORAGE_BASE_HASH_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function mergeCoursePayload(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  let touched = false;
+
+  if (payload.course && typeof payload.course === 'object') {
+    state.data.course = payload.course;
+    touched = true;
+  }
+  if (payload.adminAuth && typeof payload.adminAuth === 'object') {
+    state.data.adminAuth = payload.adminAuth;
+    touched = true;
+  }
+  if (Array.isArray(payload.sessions) && payload.sessions.length) {
+    state.data.sessions = payload.sessions;
+    touched = true;
+  }
+  if (Array.isArray(payload.assets)) {
+    state.data.assets = payload.assets;
+    touched = true;
   }
 
-  const remoteUrl = state.data?.liveConfig?.remoteLiveJsonUrl?.trim();
-  const targetUrl = remoteUrl
-    ? `${remoteUrl}${remoteUrl.includes('?') ? '&' : '?'}t=${Date.now()}`
-    : `course-data.json?t=${Date.now()}`;
-
-  try {
-    const res = await fetch(targetUrl, { cache: 'no-store' });
-    if (!res.ok) return false;
-    const payload = await res.json();
-    const nextLive = payload.liveConfig || (payload.zoomParts ? payload : null);
-    if (!nextLive) return false;
-
-    const prevSig = state.lastZoomSignature;
+  const nextLive = payload.liveConfig || (payload.zoomParts ? payload : null);
+  if (nextLive) {
+    if (!state.data.liveConfig) state.data.liveConfig = {};
     if (Array.isArray(nextLive.zoomParts)) state.data.liveConfig.zoomParts = nextLive.zoomParts;
     if (typeof nextLive.activePartIndex === 'number') state.data.liveConfig.activePartIndex = nextLive.activePartIndex;
     if (nextLive.mode) state.data.liveConfig.mode = nextLive.mode;
     if (nextLive.activeSessionId) state.data.liveConfig.activeSessionId = nextLive.activeSessionId;
-
-    const newSig = getZoomSignature();
-    state.lastZoomSignature = newSig;
-
-    if (notifyIfChanged && prevSig && prevSig !== newSig) {
-      renderAll();
-      const activePart = getActiveZoomPart();
-      showToast(`Yeni Zoom bağlantısı yayınlandı: ${activePart.label} (${activePart.timeRange})`);
-      return true;
+    if (typeof nextLive.liveNote === 'string') state.data.liveConfig.liveNote = nextLive.liveNote;
+    if (typeof nextLive.autoRefreshSeconds === 'number') {
+      state.data.liveConfig.autoRefreshSeconds = nextLive.autoRefreshSeconds;
     }
-    return false;
-  } catch {
+    if (typeof nextLive.remoteLiveJsonUrl === 'string') {
+      state.data.liveConfig.remoteLiveJsonUrl = nextLive.remoteLiveJsonUrl;
+    }
+    touched = true;
+  }
+  return touched;
+}
+
+async function syncRemoteLiveZoom(notifyIfChanged = true, forceOverwrite = false) {
+  // Never clobber an instructor's active local edits during background polling
+  if (!forceOverwrite && (isAdminAuthenticated() || hasUnsavedLocalDraft())) {
     return false;
   }
+
+  const prevZoomSig = state.lastZoomSignature;
+  const prevFullSig = state.lastDataSignature;
+  let fetchedAny = false;
+
+  try {
+    // 1. Pull full course-data.json so sessions, replays, notes, assets & liveConfig stay synced
+    const baseRes = await fetch(`course-data.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (baseRes.ok) {
+      const rawText = await baseRes.text();
+      const basePayload = JSON.parse(rawText);
+      if (mergeCoursePayload(basePayload)) {
+        state.baseData = structuredClone(basePayload);
+        state.baseRemoteSha = await computeGitBlobSha(rawText);
+        state.baseDataHash = await sha256Hex(JSON.stringify(basePayload));
+        fetchedAny = true;
+      }
+    }
+  } catch {
+    // ignore transient network errors
+  }
+
+  // 2. If optional external Gist / remoteLiveJsonUrl is configured, overlay its updates on top
+  const remoteUrl = sanitizeHttpUrl(state.data?.liveConfig?.remoteLiveJsonUrl || '');
+  if (remoteUrl) {
+    const targetUrl = `${remoteUrl}${remoteUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+    try {
+      const res = await fetch(targetUrl, { cache: 'no-store' });
+      if (res.ok) {
+        const payload = await res.json();
+        if (mergeCoursePayload(payload)) {
+          fetchedAny = true;
+        }
+      }
+    } catch {
+      // ignore remote Gist fetch errors
+    }
+  }
+
+  if (!fetchedAny) return false;
+
+  // Keep selectedLessonId valid if sessions changed
+  if (state.data.sessions?.length) {
+    const exists = state.data.sessions.some((s) => s.id === state.selectedLessonId);
+    if (!exists) {
+      state.selectedLessonId = getActiveSession()?.id || state.data.sessions[0].id;
+    }
+  }
+
+  const newZoomSig = getZoomSignature();
+  const newFullSig = getFullDataSignature();
+  state.lastZoomSignature = newZoomSig;
+  state.lastDataSignature = newFullSig;
+
+  const zoomChanged = Boolean(prevZoomSig && prevZoomSig !== newZoomSig);
+  const fullChanged = Boolean(prevFullSig && prevFullSig !== newFullSig);
+
+  if (notifyIfChanged && (zoomChanged || fullChanged)) {
+    renderAll();
+    if (zoomChanged) {
+      const activePart = getActiveZoomPart();
+      showToast(`Canlı ders bilgisi güncellendi: ${activePart.label} (${activePart.timeRange})`);
+    } else {
+      showToast('Ders kayıtları ve içerikler güncellendi.');
+    }
+    return true;
+  }
+  return false;
 }
 
 function getZoomSignature() {
@@ -266,8 +414,19 @@ function getZoomSignature() {
   if (!lc) return '';
   return JSON.stringify({
     mode: lc.mode,
+    activeSessionId: lc.activeSessionId,
     activePartIndex: lc.activePartIndex,
     parts: (lc.zoomParts || []).map((p) => `${p.url}|${p.meetingId}|${p.passcode}`)
+  });
+}
+
+function getFullDataSignature() {
+  if (!state.data) return '';
+  return JSON.stringify({
+    course: state.data.course,
+    liveConfig: state.data.liveConfig,
+    sessions: state.data.sessions,
+    assets: state.data.assets
   });
 }
 
@@ -275,15 +434,27 @@ function startAutoZoomPolling() {
   if (state.pollTimer) clearInterval(state.pollTimer);
   const sec = Number(state.data?.liveConfig?.autoRefreshSeconds || 20);
   state.pollTimer = setInterval(() => {
-    if (state.currentView === 'live') {
+    if (state.currentView === 'live' || state.currentView === 'lessons') {
       syncRemoteLiveZoom(true);
     }
   }, Math.max(10, sec) * 1000);
 }
 
 function saveCourseData() {
-  localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state.data));
+  try {
+    if (!localStorage.getItem(STORAGE_BASE_SHA_KEY) && state.baseRemoteSha) {
+      localStorage.setItem(STORAGE_BASE_SHA_KEY, state.baseRemoteSha);
+    }
+    if (!localStorage.getItem(STORAGE_BASE_HASH_KEY) && state.baseDataHash) {
+      localStorage.setItem(STORAGE_BASE_HASH_KEY, state.baseDataHash);
+    }
+    localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state.data));
+  } catch {
+    // ignore storage quota errors
+  }
   state.lastZoomSignature = getZoomSignature();
+  state.lastDataSignature = getFullDataSignature();
+  updateAdminDraftBadge();
 }
 
 function loadStudentChecks() {
@@ -316,23 +487,25 @@ function bindGlobalEvents() {
   document.getElementById('side-all-assets-btn').addEventListener('click', () => switchView('assets'));
 
   document.getElementById('open-active-notes-btn').addEventListener('click', () => {
-    state.selectedLessonId = state.data.liveConfig.activeSessionId;
+    const activeSession = getActiveSession();
+    if (activeSession) state.selectedLessonId = activeSession.id;
     state.lessonSubTab = 'notes';
     switchView('lessons');
   });
 
   document.getElementById('refresh-zoom-btn').addEventListener('click', async () => {
     const changed = await syncRemoteLiveZoom(true, true);
-    if (!changed) showToast('Zoom bağlantıları güncel.');
+    if (!changed) showToast('Canlı ders ve içerikler güncel.');
   });
 
   document.getElementById('toggle-live-preview-btn').addEventListener('click', () => {
     state.livePreviewOverride = !state.livePreviewOverride;
     renderLiveView();
+    state.lastScheduleTickKey = getScheduleTickKey();
     showToast(
       state.livePreviewOverride
         ? 'Canlı Zoom ders ekranı önizleme modu açıldı.'
-        : 'Önizleme kapatıldı — geri sayım görünümüne dönüldü.'
+        : 'Önizleme kapatıldı — takvim görünümüne dönüldü.'
     );
   });
 
@@ -357,7 +530,15 @@ function bindGlobalEvents() {
   document.getElementById('admin-logout-btn').addEventListener('click', logoutAdmin);
   document.getElementById('close-admin-btn').addEventListener('click', closeAdminModal);
   document.getElementById('admin-done-btn').addEventListener('click', closeAdminModal);
-  document.getElementById('export-json-quick-btn').addEventListener('click', exportCourseDataJson);
+  document.getElementById('export-json-quick-btn').addEventListener('click', () => {
+    flushActiveAdminForm(true);
+    exportCourseDataJson();
+  });
+
+  document.getElementById('adm-footer-publish-btn')?.addEventListener('click', async () => {
+    flushActiveAdminForm(true);
+    await publishCourseDataToGitHub('Update course-data.json from Instructor Panel');
+  });
 
   // Passcode Gate Modal Events
   document.getElementById('close-auth-btn').addEventListener('click', closeAuthModal);
@@ -391,6 +572,7 @@ function bindGlobalEvents() {
 
   document.querySelectorAll('[data-admin-tab]').forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
+      flushActiveAdminForm(true);
       state.adminTab = tabBtn.dataset.adminTab;
       document.querySelectorAll('[data-admin-tab]').forEach((t) =>
         t.classList.toggle('active', t.dataset.adminTab === state.adminTab)
@@ -428,6 +610,8 @@ function renderAll() {
   renderLiveView();
   renderLessonsView();
   renderAssetsView();
+  updateAdminDraftBadge();
+  state.lastScheduleTickKey = getScheduleTickKey();
 }
 
 function renderChrome() {
@@ -456,38 +640,130 @@ function renderChrome() {
 }
 
 /* ==========================================================================
-   VIEW 1: LIVE CLASS STUDIO (ZOOM 40-MINUTE 3-PART SYSTEM)
+   VIEW 1: LIVE CLASS STUDIO (TRT SCHEDULE + ZOOM 40-MINUTE 3-PART SYSTEM)
    ========================================================================== */
-function getActiveSession() {
+function getSessionBounds(session) {
+  if (!session?.date || !session?.startTime || !session?.endTime) {
+    return { start: NaN, end: NaN };
+  }
+  const start = new Date(`${session.date}T${session.startTime}:00${COURSE_TZ_OFFSET}`).getTime();
+  const end = new Date(`${session.date}T${session.endTime}:00${COURSE_TZ_OFFSET}`).getTime();
+  return { start, end };
+}
+
+function getAutoActiveSession(nowMs = Date.now(), graceMs = 0) {
+  const sessions = state.data?.sessions || [];
+  if (!sessions.length) return null;
+  const ordered = [...sessions].sort((a, b) => {
+    const sa = getSessionBounds(a).start;
+    const sb = getSessionBounds(b).start;
+    if (Number.isNaN(sa) && Number.isNaN(sb)) return (a.number || 0) - (b.number || 0);
+    if (Number.isNaN(sa)) return 1;
+    if (Number.isNaN(sb)) return -1;
+    return sa - sb;
+  });
   return (
-    state.data.sessions.find((s) => s.id === state.data.liveConfig.activeSessionId) ||
-    state.data.sessions[0] ||
-    null
+    ordered.find((s) => {
+      const { end } = getSessionBounds(s);
+      return !Number.isNaN(end) && nowMs <= end + graceMs;
+    }) || ordered[ordered.length - 1]
   );
 }
 
+function isPinnedLiveWithinOvertime(pinned, nowMs = Date.now()) {
+  if (!pinned) return false;
+  const { end } = getSessionBounds(pinned);
+  if (Number.isNaN(end)) return true;
+  return nowMs <= end + LIVE_OVERTIME_GRACE_MS;
+}
+
+function getActiveSession(nowMs = Date.now()) {
+  const sessions = state.data?.sessions || [];
+  if (!sessions.length) return null;
+  const lc = state.data?.liveConfig || {};
+  const pinned = sessions.find((s) => s.id === lc.activeSessionId) || null;
+
+  // Manual live override stays pinned up to +60 min past endTime (e.g. 21:00 TRT), then auto-falls back
+  if (lc.mode === 'live') {
+    if (pinned) {
+      if (isPinnedLiveWithinOvertime(pinned, nowMs)) return pinned;
+      return getAutoActiveSession(nowMs);
+    }
+    // Unpinned (activeSessionId === 'auto'): keep just-ended session active during +60 min overtime
+    return getAutoActiveSession(nowMs, LIVE_OVERTIME_GRACE_MS);
+  }
+
+  // Scheduled mode: respect pinned session while it hasn't ended; auto-advance once endTime passes
+  if (pinned && lc.activeSessionId !== 'auto') {
+    const { end } = getSessionBounds(pinned);
+    if (Number.isNaN(end) || nowMs <= end) return pinned;
+  }
+
+  return getAutoActiveSession(nowMs);
+}
+
+function isSessionLiveNow(nowMs = Date.now()) {
+  if (state.livePreviewOverride) return true;
+  const lc = state.data?.liveConfig || {};
+  const session = getActiveSession(nowMs);
+  if (!session) return false;
+
+  const pinned = (state.data?.sessions || []).find((s) => s.id === lc.activeSessionId) || null;
+  if (lc.mode === 'live') {
+    if (pinned) {
+      if (pinned.id === session.id && isPinnedLiveWithinOvertime(pinned, nowMs)) return true;
+    } else {
+      const { start, end } = getSessionBounds(session);
+      if (
+        !Number.isNaN(start) &&
+        !Number.isNaN(end) &&
+        nowMs >= start - LIVE_OVERTIME_GRACE_MS &&
+        nowMs <= end + LIVE_OVERTIME_GRACE_MS
+      ) {
+        return true;
+      }
+    }
+  }
+
+  const { start, end } = getSessionBounds(session);
+  return !Number.isNaN(start) && !Number.isNaN(end) && nowMs >= start && nowMs <= end;
+}
+
+function getDisplayedPartIndex(nowMs = Date.now()) {
+  const lc = state.data?.liveConfig || {};
+  const parts = lc.zoomParts || [];
+  if (!parts.length) return 0;
+  const activeSession = getActiveSession(nowMs);
+  const isAutoAdvanced = Boolean(
+    lc.activeSessionId &&
+      lc.activeSessionId !== 'auto' &&
+      activeSession &&
+      activeSession.id !== lc.activeSessionId
+  );
+  if (isAutoAdvanced || !isSessionLiveNow(nowMs)) return 0;
+  return Math.min(Math.max(0, Number(lc.activePartIndex) || 0), parts.length - 1);
+}
+
 function getActiveZoomPart() {
-  const parts = state.data.liveConfig.zoomParts || [];
-  const idx = Math.min(Math.max(0, state.data.liveConfig.activePartIndex || 0), Math.max(0, parts.length - 1));
+  const parts = state.data?.liveConfig?.zoomParts || [];
+  const idx = getDisplayedPartIndex();
   return parts[idx] || { part: 1, label: '1. Parça', timeRange: '18:00 – 18:40', url: '#', meetingId: '', passcode: '' };
 }
 
-function isSessionLiveNow() {
-  if (state.livePreviewOverride) return true;
-  if (state.data.liveConfig.mode === 'live') return true;
-  const session = getActiveSession();
-  if (!session) return false;
-  const now = new Date();
-  const start = new Date(`${session.date}T${session.startTime}:00`);
-  const end = new Date(`${session.date}T${session.endTime}:00`);
-  return now >= start && now <= end;
+function getScheduleTickKey(nowMs = Date.now()) {
+  const s = getActiveSession(nowMs);
+  const { end } = s ? getSessionBounds(s) : { end: NaN };
+  const completed = Boolean(s && !Number.isNaN(end) && nowMs > end);
+  return `${s?.id || ''}|${isSessionLiveNow(nowMs) ? 1 : 0}|${getDisplayedPartIndex(nowMs)}|${completed ? 1 : 0}`;
 }
 
 function renderLiveView() {
-  const session = getActiveSession();
+  const nowMs = Date.now();
+  const session = getActiveSession(nowMs);
   const { liveConfig, course } = state.data;
   const activePart = getActiveZoomPart();
-  const isLive = isSessionLiveNow();
+  const activePartHref = sanitizeHttpUrl(activePart.url) || '#';
+  const isLive = isSessionLiveNow(nowMs);
   const authed = isAdminAuthenticated();
   const viewport = document.getElementById('live-stage-viewport');
 
@@ -496,10 +772,13 @@ function renderLiveView() {
     : 'Canlı Ders Ekranını Önizle';
 
   const extBtn = document.getElementById('open-external-room-btn');
-  extBtn.href = activePart.url || '#';
+  extBtn.href = activePartHref;
   extBtn.textContent = `Zoom ${activePart.label} Katıl ↗`;
 
   if (!session) return;
+
+  const { end: sessionEndMs } = getSessionBounds(session);
+  const isCourseCompleted = !isLive && !Number.isNaN(sessionEndMs) && nowMs > sessionEndMs;
 
   if (isLive) {
     viewport.innerHTML = `
@@ -518,7 +797,7 @@ function renderLiveView() {
           ${activePart.passcode ? `<span class="cred-chip">Parola: <strong>${escapeHtml(activePart.passcode)}</strong> <button type="button" data-copy="${escapeAttr(activePart.passcode)}">Kopyala</button></span>` : ''}
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-          <a href="${escapeAttr(activePart.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-live">
+          <a href="${escapeAttr(activePartHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-live">
             Zoom ile Canlı Derse Katıl (${escapeHtml(activePart.label)}) ↗
           </a>
           ${authed ? `<button type="button" class="btn btn-secondary" id="stage-quick-swap-btn">Eğitmen: Linki Değiştir</button>` : ''}
@@ -539,7 +818,7 @@ function renderLiveView() {
       <img src="assets/hero-ue5.jpg" alt="Unreal Engine 5 Lumen sahne önizlemesi" class="stage-hero-img" />
       <div class="stage-scrim">
         <div class="stage-top-meta">
-          <span class="badge badge-upcoming">Sıradaki Zoom Dersi</span>
+          <span class="badge ${isCourseCompleted ? 'badge-muted' : 'badge-upcoming'}">${isCourseCompleted ? 'Eğitim Tamamlandı' : 'Sıradaki Zoom Dersi'}</span>
           <span class="viewport-tag">UE 5.5 · ${formatDateTr(session.date)} · ${session.startTime} – ${session.endTime}</span>
         </div>
 
@@ -550,16 +829,26 @@ function renderLiveView() {
           </div>
 
           <div class="countdown-row">
-            <div class="countdown-grid" id="live-countdown-grid">
-              <div class="cd-unit"><span class="cd-value" id="cd-days">--</span><span class="cd-label">Gün</span></div>
-              <div class="cd-unit"><span class="cd-value" id="cd-hours">--</span><span class="cd-label">Saat</span></div>
-              <div class="cd-unit"><span class="cd-value" id="cd-mins">--</span><span class="cd-label">Dakika</span></div>
-              <div class="cd-unit"><span class="cd-value" id="cd-secs">--</span><span class="cd-label">Saniye</span></div>
-            </div>
-            <div class="stage-actions">
-              <button type="button" class="btn btn-primary" id="stage-join-now-btn">Zoom Ekranını Aç</button>
-              <button type="button" class="btn btn-secondary" id="stage-prep-assets-btn">Ders Öncesi Kurulum</button>
-            </div>
+            ${
+              isCourseCompleted
+                ? `<div style="font-size: 13.5px; color: var(--text-secondary); max-width: 440px;">
+                    Tüm canlı oturumlar tamamlandı. Ders tekrarları ve yazılı notlara Tekrarlar &amp; Notlar sekmesinden ulaşabilirsiniz.
+                  </div>
+                  <div class="stage-actions">
+                    <button type="button" class="btn btn-primary" id="stage-open-replays-btn">Ders Tekrarlarını Aç</button>
+                    <button type="button" class="btn btn-secondary" id="stage-prep-assets-btn">Assetler &amp; Kurulum</button>
+                  </div>`
+                : `<div class="countdown-grid" id="live-countdown-grid">
+                    <div class="cd-unit"><span class="cd-value" id="cd-days">--</span><span class="cd-label">Gün</span></div>
+                    <div class="cd-unit"><span class="cd-value" id="cd-hours">--</span><span class="cd-label">Saat</span></div>
+                    <div class="cd-unit"><span class="cd-value" id="cd-mins">--</span><span class="cd-label">Dakika</span></div>
+                    <div class="cd-unit"><span class="cd-value" id="cd-secs">--</span><span class="cd-label">Saniye</span></div>
+                  </div>
+                  <div class="stage-actions">
+                    <button type="button" class="btn btn-primary" id="stage-join-now-btn">Zoom Ekranını Aç</button>
+                    <button type="button" class="btn btn-secondary" id="stage-prep-assets-btn">Ders Öncesi Kurulum</button>
+                  </div>`
+            }
           </div>
         </div>
       </div>
@@ -568,15 +857,24 @@ function renderLiveView() {
     document.getElementById('stage-join-now-btn')?.addEventListener('click', () => {
       state.livePreviewOverride = true;
       renderLiveView();
+      state.lastScheduleTickKey = getScheduleTickKey();
+    });
+
+    document.getElementById('stage-open-replays-btn')?.addEventListener('click', () => {
+      state.selectedLessonId = session.id;
+      state.lessonSubTab = 'replay';
+      switchView('lessons');
     });
 
     document.getElementById('stage-prep-assets-btn')?.addEventListener('click', () => switchView('assets'));
-    updateCountdownValues();
+    if (!isCourseCompleted) {
+      updateCountdownValues();
+    }
   }
 
   // Render 3-Part 40-Min Zoom Strip
   const parts = liveConfig.zoomParts || [];
-  const activeIdx = liveConfig.activePartIndex || 0;
+  const activeIdx = getDisplayedPartIndex(nowMs);
   const partsBar = document.getElementById('zoom-parts-bar');
   partsBar.innerHTML = `
     <div class="zoom-parts-head">
@@ -590,6 +888,7 @@ function renderLiveView() {
       ${parts
         .map((p, idx) => {
           const isAct = idx === activeIdx;
+          const partHref = sanitizeHttpUrl(p.url) || '#';
           return `
             <div class="zoom-part-card ${isAct ? 'is-active' : ''}">
               <div class="zoom-part-top">
@@ -599,7 +898,7 @@ function renderLiveView() {
               <div class="zoom-part-time">${escapeHtml(p.timeRange)} (${p.durationMin || 40} dk)</div>
               <div class="zoom-part-id">ID: ${escapeHtml(p.meetingId || 'Henüz girilmedi')}</div>
               <div class="zoom-part-actions">
-                <a href="${escapeAttr(p.url || '#')}" target="_blank" rel="noopener noreferrer" class="btn ${isAct ? 'btn-primary' : 'btn-secondary'} btn-sm" style="flex: 1;">
+                <a href="${escapeAttr(partHref)}" target="_blank" rel="noopener noreferrer" class="btn ${isAct ? 'btn-primary' : 'btn-secondary'} btn-sm" style="flex: 1;">
                   Katıl ↗
                 </a>
                 ${p.meetingId ? `<button type="button" class="btn btn-ghost btn-sm" data-copy-id="${escapeAttr(p.meetingId)}">ID</button>` : ''}
@@ -658,19 +957,28 @@ function renderLiveView() {
   const sessionAssets = state.data.assets.filter((a) => (session.assetIds || []).includes(a.id));
   document.getElementById('live-quick-assets').innerHTML = sessionAssets.length
     ? sessionAssets
-        .map(
-          (a) => `
+        .map((a) => {
+          const safeHref = sanitizeHttpUrl(a.url) || '#';
+          const isPlaceholder = safeHref === '#';
+          return `
         <div class="quick-asset-row">
           <div>
             <div class="quick-asset-name">${escapeHtml(a.title)}</div>
             <div class="quick-asset-meta">${escapeHtml(a.version)} · ${escapeHtml(a.size)}</div>
           </div>
-          <a href="${escapeAttr(a.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">İndir</a>
+          <a href="${escapeAttr(safeHref)}" ${isPlaceholder ? 'data-placeholder-link="true"' : 'target="_blank" rel="noopener noreferrer"'} class="btn btn-secondary btn-sm">İndir</a>
         </div>
-      `
-        )
+      `;
+        })
         .join('')
     : '<p style="font-size: 13px; color: var(--text-muted); margin: 0;">Bu oturum için ek dosya yok.</p>';
+
+  document.getElementById('live-quick-assets').querySelectorAll('[data-placeholder-link="true"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      showToast('Bu dosya ders öncesinde eğitmenler tarafından paylaşılacaktır.');
+    });
+  });
 
   // Schedule Strip
   const totalHrs = state.data.sessions.reduce((sum, s) => sum + Number(s.durationHours || 0), 0);
@@ -703,7 +1011,17 @@ function renderLiveView() {
 
 function startCountdownTicker() {
   if (state.countdownTimer) clearInterval(state.countdownTimer);
-  state.countdownTimer = setInterval(updateCountdownValues, 1000);
+  state.lastScheduleTickKey = getScheduleTickKey();
+  state.countdownTimer = setInterval(() => {
+    if (!state.data) return;
+    const nextKey = getScheduleTickKey();
+    if (nextKey !== state.lastScheduleTickKey) {
+      state.lastScheduleTickKey = nextKey;
+      renderAll();
+      return;
+    }
+    updateCountdownValues();
+  }, 1000);
 }
 
 function updateCountdownValues() {
@@ -711,8 +1029,8 @@ function updateCountdownValues() {
   if (!daysEl) return;
   const session = getActiveSession();
   if (!session) return;
-  const target = new Date(`${session.date}T${session.startTime}:00`).getTime();
-  const diff = Math.max(0, target - Date.now());
+  const { start } = getSessionBounds(session);
+  const diff = Number.isNaN(start) ? 0 : Math.max(0, start - Date.now());
   daysEl.textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
   document.getElementById('cd-hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
   document.getElementById('cd-mins').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
@@ -720,8 +1038,33 @@ function updateCountdownValues() {
 }
 
 /* ==========================================================================
-   VIEW 2: CURRICULUM, REPLAYS & LECTURE NOTES
+   VIEW 2: CURRICULUM, REPLAYS (SINGLE & 3-PART) & LECTURE NOTES
    ========================================================================== */
+function getSessionReplaySources(session) {
+  const sources = [];
+  const mainRaw = String(session?.replayUrl || '').trim();
+  const rawParts = Array.isArray(session?.replayParts) ? session.replayParts : [];
+  const validParts = rawParts
+    .map((p, idx) => ({
+      label: String(p?.label || `${idx + 1}. Parça`).trim() || `${idx + 1}. Parça`,
+      rawUrl: String(p?.url || '').trim()
+    }))
+    .filter((p) => p.rawUrl.length > 0);
+
+  if (mainRaw) {
+    sources.push({
+      label: validParts.length ? 'Tam Kayıt' : 'Ders Kaydı',
+      rawUrl: mainRaw
+    });
+  }
+  validParts.forEach((p) => sources.push(p));
+  return sources;
+}
+
+function hasSessionReplay(session) {
+  return getSessionReplaySources(session).length > 0;
+}
+
 function renderLessonsView() {
   const rail = document.getElementById('lesson-selector-rail');
   const detail = document.getElementById('lesson-detail-container');
@@ -731,10 +1074,13 @@ function renderLessonsView() {
   const active = sessions.find((s) => s.id === state.selectedLessonId) || sessions[0];
   state.selectedLessonId = active.id;
 
+  const activeScheduleId = getActiveSession()?.id || '';
+  const liveNow = isSessionLiveNow();
+
   rail.innerHTML = sessions
     .map((s) => {
       const isSelected = s.id === active.id;
-      const isLive = s.id === state.data.liveConfig.activeSessionId && isSessionLiveNow();
+      const isLive = s.id === activeScheduleId && liveNow;
       return `
         <button type="button" class="lesson-selector ${isSelected ? 'active' : ''}" data-select-lesson="${escapeAttr(s.id)}">
           <div class="session-mini-top">
@@ -755,7 +1101,7 @@ function renderLessonsView() {
     });
   });
 
-  const isLive = active.id === state.data.liveConfig.activeSessionId && isSessionLiveNow();
+  const isLive = active.id === activeScheduleId && liveNow;
   const linkedAssets = state.data.assets.filter((a) => (active.assetIds || []).includes(a.id));
 
   detail.innerHTML = `
@@ -795,6 +1141,13 @@ function renderLessonsView() {
     });
   });
 
+  detail.querySelectorAll('[data-replay-part-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selectedReplayPartBySession[active.id] = Number(btn.dataset.replayPartIdx) || 0;
+      renderLessonsView();
+    });
+  });
+
   document.getElementById('download-notes-md-btn')?.addEventListener('click', () => downloadMarkdownNotes(active));
   document.getElementById('open-admin-for-replay-btn')?.addEventListener('click', () => {
     state.adminSessionId = active.id;
@@ -804,6 +1157,10 @@ function renderLessonsView() {
   detail.querySelectorAll('[data-chapter-time]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const sec = parseTimeToSeconds(btn.dataset.chapterTime);
+      if (sec === null) {
+        showToast(`Geçersiz zaman damgası: ${btn.dataset.chapterTime}`);
+        return;
+      }
       const iframe = document.getElementById('replay-yt-iframe');
       const video = document.getElementById('replay-html5-video');
       if (iframe && iframe.dataset.ytId) {
@@ -811,10 +1168,27 @@ function renderLessonsView() {
         showToast(`Bölüme atlandı: ${btn.dataset.chapterTime}`);
       } else if (video) {
         video.currentTime = sec;
-        video.play();
+        video.play().catch(() => {});
+        showToast(`Bölüme atlandı: ${btn.dataset.chapterTime}`);
       } else {
-        showToast(`Zaman damgası: ${btn.dataset.chapterTime}`);
+        showToast(`Zaman damgası: ${btn.dataset.chapterTime} (oynatıcıda manuel ilerletin)`);
       }
+    });
+  });
+
+  detail.querySelectorAll('[data-check-asset]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      state.checkedAssets[cb.dataset.checkAsset] = cb.checked;
+      saveStudentChecks();
+      renderPreflightProgress();
+      cb.closest('.asset-card')?.classList.toggle('is-done', cb.checked);
+    });
+  });
+
+  detail.querySelectorAll('[data-placeholder-link="true"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      showToast('Bu dosya ders öncesinde eğitmenler tarafından paylaşılacaktır.');
     });
   });
 }
@@ -891,14 +1265,120 @@ function renderLessonSubtabContent(session, linkedAssets) {
   return `<div class="assets-grid">${linkedAssets.map((a) => renderAssetCardHtml(a)).join('')}</div>`;
 }
 
+function resolveReplaySource(rawUrl) {
+  const cleanUrl = sanitizeHttpUrl(rawUrl);
+  if (!cleanUrl) {
+    return { type: 'invalid', openUrl: '', embedUrl: '' };
+  }
+
+  let u;
+  try {
+    u = new URL(cleanUrl);
+  } catch {
+    return { type: 'invalid', openUrl: '', embedUrl: '' };
+  }
+
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname;
+
+  // 1. Zoom Cloud Recording (Zoom blocks iframe embedding via X-Frame-Options/CSP)
+  if (/(^|\.)zoom\.us$/i.test(host) && /\/rec\//i.test(path)) {
+    return {
+      type: 'external',
+      provider: 'Zoom Bulut Kaydı',
+      message: 'Zoom bulut kayıtları güvenlik kısıtlamaları nedeniyle gömülü oynatıcıda açılamaz. Aşağıdaki butonla doğrudan Zoom üzerinde izleyebilirsiniz.',
+      openUrl: cleanUrl
+    };
+  }
+
+  // 2. YouTube (watch?v=, ?si=&v=, ?list=&v=, youtu.be/, /shorts/, /live/, /embed/, studio.youtube.com/video/, /playlist?list=)
+  const ytId = extractYouTubeId(cleanUrl);
+  if (ytId) {
+    return {
+      type: 'youtube',
+      ytId,
+      embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?rel=0`,
+      openUrl: cleanUrl
+    };
+  }
+
+  if (/(^|\.)youtube\.com$/i.test(host)) {
+    const listId = u.searchParams.get('list');
+    if (listId && (/^\/playlist\/?$/i.test(path) || /^\/embed\/videoseries\/?$/i.test(path))) {
+      return {
+        type: 'iframe',
+        embedUrl: `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}&rel=0`,
+        openUrl: cleanUrl
+      };
+    }
+  }
+
+  // 3. Direct MP4 / WebM (query-param & case safe via pathname)
+  if (/\.(mp4|webm)$/i.test(path)) {
+    return {
+      type: 'video',
+      embedUrl: cleanUrl,
+      openUrl: cleanUrl
+    };
+  }
+
+  // 4. Google Drive (/file/d/ID, /file/d/ID?usp=sharing, /open?id=, /uc?id=, folders -> external card)
+  if (/(^|\.)drive\.google\.com$/i.test(host)) {
+    if (/\/drive\/(?:u\/\d+\/)?folders\//i.test(path)) {
+      return {
+        type: 'external',
+        provider: 'Google Drive Klasörü',
+        message: 'Google Drive klasör bağlantısı gömülü video olarak oynatılamaz. Videolara erişmek için klasörü yeni sekmede açın.',
+        openUrl: cleanUrl
+      };
+    }
+    const fileMatch = path.match(/\/file\/d\/([^/?#]+)/);
+    const idParam = /^\/(?:open|uc)\/?$/i.test(path) ? u.searchParams.get('id') : '';
+    const driveId = (fileMatch && fileMatch[1]) || idParam;
+    if (driveId) {
+      return {
+        type: 'iframe',
+        embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/preview`,
+        openUrl: cleanUrl
+      };
+    }
+  }
+
+  // 5. Vimeo (preserves unlisted privacy hash /VIDEO_ID/HASH or ?h=HASH)
+  if (/(^|\.)vimeo\.com$/i.test(host)) {
+    if (host === 'player.vimeo.com') {
+      return { type: 'iframe', embedUrl: cleanUrl, openUrl: cleanUrl };
+    }
+    const vmMatch = path.match(/\/(?:video\/|manage\/videos\/)?(\d+)(?:\/([a-zA-Z0-9]+))?/);
+    if (vmMatch) {
+      const videoId = vmMatch[1];
+      const hash = vmMatch[2] || u.searchParams.get('h') || '';
+      const embedUrl = `https://player.vimeo.com/video/${videoId}${hash ? `?h=${encodeURIComponent(hash)}` : ''}`;
+      return { type: 'iframe', embedUrl, openUrl: cleanUrl };
+    }
+  }
+
+  // 6. Generic valid https?:// embed fallback
+  return {
+    type: 'iframe',
+    embedUrl: cleanUrl,
+    openUrl: cleanUrl
+  };
+}
+
 function buildReplayPlayerHtml(session) {
-  const url = (session.replayUrl || '').trim();
+  const sources = getSessionReplaySources(session);
   const authed = isAdminAuthenticated();
-  if (!url) {
+
+  if (!sources.length) {
+    const { end } = getSessionBounds(session);
+    const isPast = !Number.isNaN(end) && Date.now() > end;
     return `
       <div class="replay-player">
         <div class="replay-empty">
-          <span class="badge badge-upcoming" style="margin-bottom: 12px;">Kayıt Planlandı</span>
+          <span class="badge ${isPast ? 'badge-muted' : 'badge-upcoming'}" style="margin-bottom: 12px;">
+            ${isPast ? 'Tamamlandı · Kayıt Bekleniyor' : 'Kayıt Planlandı'}
+          </span>
           <h4>Ders Tekrarı Yayınlanmayı Bekliyor</h4>
           <p>${formatDateTr(session.date)} (${session.startTime}–${session.endTime}) canlı Zoom dersi tamamlandıktan sonra ders kaydı burada izlenebilir olacak.</p>
           ${authed ? `<button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn">Eğitmen: Video Kayıt Linki Ekle</button>` : ''}
@@ -907,30 +1387,99 @@ function buildReplayPlayerHtml(session) {
     `;
   }
 
-  const ytId = extractYouTubeId(url);
-  if (ytId) {
+  const savedIdx = Number(state.selectedReplayPartBySession[session.id] || 0);
+  const activeIdx = Math.min(Math.max(0, savedIdx), sources.length - 1);
+  state.selectedReplayPartBySession[session.id] = activeIdx;
+  const activeSource = sources[activeIdx];
+  const resolved = resolveReplaySource(activeSource.rawUrl);
+
+  const partsBarHtml =
+    sources.length > 1
+      ? `
+        <div class="replay-parts-bar" role="tablist" aria-label="Ders kaydı parçaları">
+          ${sources
+            .map(
+              (src, idx) => `
+            <button type="button" class="replay-part-btn ${idx === activeIdx ? 'is-active' : ''}" data-replay-part-idx="${idx}">
+              ${escapeHtml(src.label)}
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      `
+      : '';
+
+  if (resolved.type === 'invalid') {
     return `
+      ${partsBarHtml}
       <div class="replay-player">
-        <iframe id="replay-yt-iframe" data-yt-id="${escapeAttr(ytId)}"
-          src="https://www.youtube.com/embed/${escapeAttr(ytId)}?rel=0"
-          title="${escapeAttr(session.title)}" allowfullscreen></iframe>
+        <div class="replay-external-card">
+          <span class="badge badge-muted">Geçersiz Video Bağlantısı</span>
+          <h4>Bu parça için geçerli bir https:// bağlantısı bulunamadı</h4>
+          <p>Eğitmen panelinden geçerli bir YouTube, Google Drive, Vimeo veya MP4 bağlantısı (https://...) girin.</p>
+          ${authed ? `<button type="button" class="btn btn-secondary btn-sm" id="open-admin-for-replay-btn">Eğitmen: Bağlantıyı Düzenle</button>` : ''}
+        </div>
       </div>
     `;
   }
 
-  if (url.endsWith('.mp4') || url.endsWith('.webm')) {
-    return `<div class="replay-player"><video id="replay-html5-video" controls preload="metadata" src="${escapeAttr(url)}"></video></div>`;
+  if (resolved.type === 'external') {
+    return `
+      ${partsBarHtml}
+      <div class="replay-player">
+        <div class="replay-external-card">
+          <span class="badge badge-cyan">${escapeHtml(resolved.provider)}</span>
+          <h4>${escapeHtml(session.title)} — ${escapeHtml(activeSource.label)}</h4>
+          <p>${escapeHtml(resolved.message)}</p>
+          <a href="${escapeAttr(resolved.openUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            Videoyu Yeni Sekmede Aç ↗
+          </a>
+        </div>
+      </div>
+    `;
   }
 
-  let embedUrl = url;
-  if (url.includes('drive.google.com/file/d/')) {
-    const m = url.match(/\/file\/d\/([^/]+)/);
-    if (m) embedUrl = `https://drive.google.com/file/d/${m[1]}/preview`;
-  } else if (url.includes('vimeo.com/') && !url.includes('player.vimeo.com')) {
-    const m = url.match(/vimeo\.com\/(\d+)/);
-    if (m) embedUrl = `https://player.vimeo.com/video/${m[1]}`;
+  let mediaHtml = '';
+  if (resolved.type === 'youtube') {
+    mediaHtml = `
+      <div class="replay-player">
+        <iframe id="replay-yt-iframe" data-yt-id="${escapeAttr(resolved.ytId)}"
+          src="${escapeAttr(resolved.embedUrl)}"
+          title="${escapeAttr(session.title)}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen></iframe>
+      </div>
+    `;
+  } else if (resolved.type === 'video') {
+    mediaHtml = `
+      <div class="replay-player">
+        <video id="replay-html5-video" controls preload="metadata" src="${escapeAttr(resolved.embedUrl)}"></video>
+      </div>
+    `;
+  } else {
+    mediaHtml = `
+      <div class="replay-player">
+        <iframe src="${escapeAttr(resolved.embedUrl)}"
+          title="${escapeAttr(session.title)}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen></iframe>
+      </div>
+    `;
   }
-  return `<div class="replay-player"><iframe src="${escapeAttr(embedUrl)}" title="${escapeAttr(session.title)}" allowfullscreen></iframe></div>`;
+
+  const fallbackBarHtml = `
+    <div class="replay-fallback-bar">
+      <span>Oynatıcı açılmazsa veya doğrudan platformda izlemek isterseniz:</span>
+      <a href="${escapeAttr(resolved.openUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm replay-open-ext-btn">
+        Videoyu Yeni Sekmede Aç ↗
+      </a>
+    </div>
+  `;
+
+  return `${partsBarHtml}${mediaHtml}${fallbackBarHtml}`;
 }
 
 /* ==========================================================================
@@ -1017,7 +1566,8 @@ function renderAssetsGrid() {
 
 function renderAssetCardHtml(a) {
   const isDone = Boolean(state.checkedAssets[a.id]);
-  const isPlaceholder = !a.url || a.url.startsWith('#');
+  const safeHref = sanitizeHttpUrl(a.url) || '#';
+  const isPlaceholder = !a.url || String(a.url).startsWith('#') || safeHref === '#';
   return `
     <div class="asset-card ${isDone ? 'is-done' : ''}">
       <div class="asset-card-top">
@@ -1036,7 +1586,7 @@ function renderAssetCardHtml(a) {
       </div>
       <div class="asset-footer">
         <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(a.platform)}</span>
-        <a href="${escapeAttr(a.url || '#')}" ${isPlaceholder ? 'data-placeholder-link="true"' : 'target="_blank" rel="noopener noreferrer"'}
+        <a href="${escapeAttr(isPlaceholder ? '#' : safeHref)}" ${isPlaceholder ? 'data-placeholder-link="true"' : 'target="_blank" rel="noopener noreferrer"'}
           class="btn ${a.required ? 'btn-primary' : 'btn-secondary'} btn-sm">
           ${escapeHtml(a.buttonLabel || 'İndir')} ↗
         </a>
@@ -1046,8 +1596,23 @@ function renderAssetCardHtml(a) {
 }
 
 /* ==========================================================================
-   INSTRUCTOR ADMIN PANEL (PASSCODE-GATED)
+   INSTRUCTOR ADMIN PANEL (PASSCODE-GATED + CONFLICT-SAFE GITHUB PUBLISH)
    ========================================================================== */
+function updateAdminDraftBadge() {
+  const badge = document.getElementById('adm-draft-badge');
+  const hasDraft = hasUnsavedLocalDraft();
+  if (badge) {
+    badge.classList.remove('has-draft', 'is-synced');
+    badge.classList.add(hasDraft ? 'has-draft' : 'is-synced');
+    badge.textContent = hasDraft ? '● Yayınlanmamış Yerel Taslak' : '✓ Canlı Siteyle Senkron';
+  }
+  const footerPubBtn = document.getElementById('adm-footer-publish-btn');
+  if (footerPubBtn) {
+    const hasToken = Boolean(getSavedGitHubToken());
+    footerPubBtn.textContent = hasToken ? "GitHub'a Canlı Yayınla" : 'GitHub Yayınını Ayarla';
+  }
+}
+
 function openAdminModal() {
   if (!isAdminAuthenticated()) {
     requestAdminAccess(state.adminTab || 'zoom');
@@ -1057,11 +1622,169 @@ function openAdminModal() {
   document.querySelectorAll('[data-admin-tab]').forEach((t) =>
     t.classList.toggle('active', t.dataset.adminTab === state.adminTab)
   );
+  updateAdminDraftBadge();
   renderAdminBody();
 }
 
 function closeAdminModal() {
-  document.getElementById('admin-modal').classList.remove('open');
+  const modal = document.getElementById('admin-modal');
+  if (modal.classList.contains('open')) {
+    flushActiveAdminForm(true);
+  }
+  modal.classList.remove('open');
+}
+
+function buildReplayPartsFromInputs(p1, p2, p3) {
+  const vals = [String(p1 || '').trim(), String(p2 || '').trim(), String(p3 || '').trim()];
+  if (!vals.some(Boolean)) return [];
+  return [
+    { label: '1. Parça', url: vals[0] },
+    { label: '2. Parça', url: vals[1] },
+    { label: '3. Parça', url: vals[2] }
+  ];
+}
+
+function getReplayPartInputValue(session, idx) {
+  if (!Array.isArray(session?.replayParts)) return '';
+  return session.replayParts[idx]?.url || '';
+}
+
+function flushActiveAdminForm(silent = true) {
+  if (!state.data) return false;
+  const modal = document.getElementById('admin-modal');
+  if (!modal || !modal.classList.contains('open')) return false;
+
+  if (state.adminTab === 'zoom') {
+    const partSel = document.getElementById('qz-part');
+    const modeSel = document.getElementById('qz-mode');
+    const sessSel = document.getElementById('adm-active-session');
+    const remoteInput = document.getElementById('adm-remote-json');
+    const annInput = document.getElementById('adm-announcement');
+    const urlInput = document.getElementById('qz-url');
+    const idInput = document.getElementById('qz-id');
+    const pwdInput = document.getElementById('qz-pwd');
+    if (!partSel || !modeSel || !sessSel || !urlInput) return false;
+
+    const lc = state.data.liveConfig;
+    const parts = lc.zoomParts || [];
+    const idx = Number(partSel.value);
+    const nextMode = modeSel.value;
+    const nextSessId = sessSel.value;
+    const nextRemote = remoteInput ? remoteInput.value.trim() : lc.remoteLiveJsonUrl || '';
+    const nextAnn = annInput ? annInput.value.trim() : state.data.course.announcement || '';
+    const nextUrl = urlInput.value.trim();
+    const nextId = idInput ? idInput.value.trim() : '';
+    const nextPwd = pwdInput ? pwdInput.value.trim() : '';
+    const curPart = parts[idx];
+
+    const changed =
+      lc.activePartIndex !== idx ||
+      lc.mode !== nextMode ||
+      lc.activeSessionId !== nextSessId ||
+      (lc.remoteLiveJsonUrl || '') !== nextRemote ||
+      (state.data.course.announcement || '') !== nextAnn ||
+      (curPart &&
+        ((curPart.url || '') !== nextUrl ||
+          (curPart.meetingId || '') !== nextId ||
+          (curPart.passcode || '') !== nextPwd));
+
+    if (!changed) return false;
+
+    lc.activePartIndex = idx;
+    lc.mode = nextMode;
+    lc.activeSessionId = nextSessId;
+    lc.remoteLiveJsonUrl = nextRemote;
+    state.data.course.announcement = nextAnn;
+    if (curPart) {
+      curPart.url = nextUrl;
+      curPart.meetingId = nextId;
+      curPart.passcode = nextPwd;
+    }
+    saveCourseData();
+    renderAll();
+    if (!silent) showToast('Zoom ayarları taslağa kaydedildi.');
+    return true;
+  }
+
+  if (state.adminTab === 'sessions') {
+    const titleEl = document.getElementById('adm-sess-title');
+    if (!titleEl) return false;
+    const current = state.data.sessions.find((s) => s.id === state.adminSessionId);
+    if (!current) return false;
+
+    const nextTitle = titleEl.value.trim() || current.title;
+    const nextSummary = document.getElementById('adm-sess-summary')?.value.trim() ?? current.summary;
+    const nextDate = document.getElementById('adm-sess-date')?.value || current.date;
+    const nextHours = Number(document.getElementById('adm-sess-hours')?.value) || 2;
+    const nextStart = document.getElementById('adm-sess-start')?.value || current.startTime;
+    const nextEnd = document.getElementById('adm-sess-end')?.value || current.endTime;
+    const nextAgenda = parseTextToPairs(document.getElementById('adm-sess-agenda')?.value, 'time', 'topic');
+    const nextChapters = parseTextToPairs(document.getElementById('adm-sess-chapters')?.value, 'time', 'title');
+    const nextShortcuts = parseTextToPairs(document.getElementById('adm-sess-shortcuts')?.value, 'keys', 'desc');
+    const nextReplay = document.getElementById('adm-sess-replay')?.value.trim() ?? '';
+    const nextReplayParts = buildReplayPartsFromInputs(
+      document.getElementById('adm-ses-replay-p1')?.value,
+      document.getElementById('adm-ses-replay-p2')?.value,
+      document.getElementById('adm-ses-replay-p3')?.value
+    );
+    const nextNotes = document.getElementById('adm-sess-notes')?.value ?? current.notes;
+
+    const curReplayPartsNorm = Array.isArray(current.replayParts) && current.replayParts.some((p) => (p?.url || '').trim())
+      ? current.replayParts.map((p, i) => ({ label: p?.label || `${i + 1}. Parça`, url: String(p?.url || '').trim() }))
+      : [];
+
+    const changed =
+      current.title !== nextTitle ||
+      (current.summary || '') !== nextSummary ||
+      current.date !== nextDate ||
+      Number(current.durationHours || 2) !== nextHours ||
+      current.startTime !== nextStart ||
+      current.endTime !== nextEnd ||
+      (current.replayUrl || '') !== nextReplay ||
+      JSON.stringify(curReplayPartsNorm) !== JSON.stringify(nextReplayParts) ||
+      JSON.stringify(current.agenda || []) !== JSON.stringify(nextAgenda) ||
+      JSON.stringify(current.chapters || []) !== JSON.stringify(nextChapters) ||
+      JSON.stringify(current.shortcuts || []) !== JSON.stringify(nextShortcuts) ||
+      (current.notes || '') !== nextNotes;
+
+    if (!changed) return false;
+
+    current.title = nextTitle;
+    current.summary = nextSummary;
+    current.date = nextDate;
+    current.durationHours = nextHours;
+    current.startTime = nextStart;
+    current.endTime = nextEnd;
+    current.agenda = nextAgenda;
+    current.chapters = nextChapters;
+    current.shortcuts = nextShortcuts;
+    current.replayUrl = nextReplay;
+    if (nextReplayParts.length) {
+      current.replayParts = nextReplayParts;
+    } else {
+      delete current.replayParts;
+    }
+    current.status = hasSessionReplay(current) ? 'recorded' : 'upcoming';
+    current.notes = nextNotes;
+
+    saveCourseData();
+    renderAll();
+    if (!silent) showToast(`Oturum 0${current.number} taslağa kaydedildi.`);
+    return true;
+  }
+
+  if (state.adminTab === 'publish') {
+    const tokenEl = document.getElementById('adm-gh-token');
+    if (tokenEl) {
+      const t = tokenEl.value.trim();
+      if (t && t !== getSavedGitHubToken()) {
+        localStorage.setItem(GITHUB_TOKEN_KEY, t);
+        updateAdminDraftBadge();
+      }
+    }
+  }
+
+  return false;
 }
 
 function parseZoomUrl(url) {
@@ -1095,6 +1818,8 @@ function getSavedGitHubToken() {
 }
 
 async function publishCourseDataToGitHub(commitMsg = 'Update course-data.json from Instructor Panel') {
+  flushActiveAdminForm(true);
+
   const token = getSavedGitHubToken().trim();
   if (!token) {
     state.adminTab = 'publish';
@@ -1121,10 +1846,39 @@ async function publishCourseDataToGitHub(commitMsg = 'Update course-data.json fr
     }
     const currentFile = await getRes.json();
 
+    // SHA / content conflict check against the version this local draft started from
+    let remoteDataHash = '';
+    if (currentFile.content) {
+      try {
+        const remoteText = decodeBase64Utf8(currentFile.content);
+        remoteDataHash = await sha256Hex(JSON.stringify(JSON.parse(remoteText)));
+      } catch {
+        // fallback to raw SHA comparison below
+      }
+    }
+
+    const expectedSha = storageGet(STORAGE_BASE_SHA_KEY) || state.baseRemoteSha || '';
+    const expectedHash = storageGet(STORAGE_BASE_HASH_KEY) || state.baseDataHash || '';
+    const hashChanged = Boolean(expectedHash && remoteDataHash && expectedHash !== remoteDataHash);
+    const shaChangedFallback = Boolean(!remoteDataHash && expectedSha && currentFile.sha && expectedSha !== currentFile.sha);
+
+    if (hashChanged || shaChangedFallback) {
+      const proceed = window.confirm(
+        'Uyarı: GitHub üzerindeki course-data.json dosyası, siz düzenlemeye başladıktan sonra başka bir cihazdan veya GitHub üzerinden değiştirilmiş.\n\n' +
+          'Devam ederseniz uzaktaki değişikliklerin üzerine yazılacaktır. Yine de yayınlamak istiyor musunuz?'
+      );
+      if (!proceed) {
+        showToast('Yayınlama iptal edildi — uzaktaki değişiklikler korundu.');
+        return false;
+      }
+    }
+
     const jsonText = JSON.stringify(state.data, null, 2) + '\n';
     const utf8Bytes = new TextEncoder().encode(jsonText);
     let binary = '';
-    utf8Bytes.forEach((b) => { binary += String.fromCharCode(b); });
+    utf8Bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
     const base64Content = btoa(binary);
 
     const putRes = await fetch(apiUrl, {
@@ -1143,9 +1897,16 @@ async function publishCourseDataToGitHub(commitMsg = 'Update course-data.json fr
       throw new Error(errBody.message || `GitHub yazma hatası (${putRes.status})`);
     }
 
-    localStorage.removeItem(STORAGE_DATA_KEY);
+    const putBody = await putRes.json().catch(() => ({}));
+    clearLocalDraftStorage();
     state.baseData = structuredClone(state.data);
-    showToast('GitHub\'a yayınlandı! Canlı site ~30-60 saniye içinde tüm öğrencilerde güncellenecek.');
+    state.baseRemoteSha = putBody.content?.sha || (await computeGitBlobSha(jsonText));
+    state.baseDataHash = await sha256Hex(JSON.stringify(state.data));
+    state.lastZoomSignature = getZoomSignature();
+    state.lastDataSignature = getFullDataSignature();
+    updateAdminDraftBadge();
+    renderAll();
+    showToast("GitHub'a yayınlandı! Canlı site ~30-60 saniye içinde tüm öğrencilerde güncellenecek.");
     return true;
   } catch (err) {
     showToast(`Yayınlama hatası: ${err.message}`);
@@ -1171,6 +1932,7 @@ function parseTextToPairs(text, keyA, keyB) {
 
 function renderAdminBody() {
   const body = document.getElementById('admin-modal-body');
+  updateAdminDraftBadge();
 
   if (state.adminTab === 'zoom') {
     const { liveConfig, sessions, course } = state.data;
@@ -1180,7 +1942,7 @@ function renderAdminBody() {
 
     body.innerHTML = `
       <div class="help-note">
-        <strong>40 Dakika Hızlı Geçiş Modu:</strong> Yeni bir Zoom linki yapıştırdığınızda Toplantı ID otomatik ayrıştırılır. Kişisel Zoom linki kullanıyorsanız <strong>Tüm Parçalara (1, 2, 3) Uygula</strong> butonuna basıp <strong>GitHub'a Direkt Yayınla</strong> (veya JSON indir) ile tüm öğrencilere anında açabilirsiniz.
+        <strong>40 Dakika Hızlı Geçiş Modu:</strong> Yeni bir Zoom linki yapıştırdığınızda Toplantı ID otomatik ayrıştırılır. Değişiklikleri kaydettikten sonra alttaki <strong>GitHub'a Canlı Yayınla</strong> butonuyla tek tıkla tüm öğrencilere açabilirsiniz.
       </div>
 
       <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
@@ -1197,8 +1959,8 @@ function renderAdminBody() {
           <div class="form-field">
             <label for="qz-mode">Canlı Yayın Durumu</label>
             <select class="input-control" id="qz-mode">
-              <option value="live" ${liveConfig.mode === 'live' ? 'selected' : ''}>Canlı Yayında (Zoom Ekranını Göster)</option>
-              <option value="scheduled" ${liveConfig.mode === 'scheduled' ? 'selected' : ''}>Planlandı (Geri Sayım Göster)</option>
+              <option value="live" ${liveConfig.mode === 'live' ? 'selected' : ''}>Canlı Yayında (Zoom Ekranını Göster — +60 dk uzatma)</option>
+              <option value="scheduled" ${liveConfig.mode === 'scheduled' ? 'selected' : ''}>Planlandı (Otomatik Takvim &amp; Geri Sayım)</option>
             </select>
           </div>
           <div class="form-field full">
@@ -1219,7 +1981,7 @@ function renderAdminBody() {
           <button type="button" class="btn btn-secondary" id="qz-apply-all-btn">Tüm Parçalara (1, 2, 3) Uygula</button>
           <button type="button" class="btn btn-secondary" id="qz-next-part-btn">Sonraki 40 Dk Parçaya Geç →</button>
           <button type="button" class="btn ${hasToken ? 'btn-live' : 'btn-ghost'}" id="qz-publish-gh-btn">
-            ${hasToken ? 'GitHub\'a Canlı Yayınla' : 'GitHub Direkt Yayın Ayarla'}
+            ${hasToken ? "GitHub'a Canlı Yayınla" : 'GitHub Direkt Yayın Ayarla'}
           </button>
         </div>
       </div>
@@ -1228,6 +1990,7 @@ function renderAdminBody() {
         <div class="form-field">
           <label for="adm-active-session">Aktif / Sıradaki Oturum</label>
           <select class="input-control" id="adm-active-session">
+            <option value="auto" ${liveConfig.activeSessionId === 'auto' ? 'selected' : ''}>Otomatik (Tarihe Göre Sıradaki)</option>
             ${sessions.map((s) => `<option value="${escapeAttr(s.id)}" ${liveConfig.activeSessionId === s.id ? 'selected' : ''}>Ders 0${s.number}: ${escapeHtml(s.title)}</option>`).join('')}
           </select>
         </div>
@@ -1287,7 +2050,7 @@ function renderAdminBody() {
 
     document.getElementById('qz-apply-btn').addEventListener('click', () => {
       saveZoomFields(false);
-      showToast(`${parts[Number(partSel.value)].label} güncellendi (Canlıya almak için GitHub'a Yayınla veya JSON indir).`);
+      showToast(`${parts[Number(partSel.value)].label} taslağa kaydedildi (Canlıya almak için GitHub'a Canlı Yayınla butonuna basın).`);
     });
 
     document.getElementById('qz-apply-all-btn').addEventListener('click', () => {
@@ -1296,6 +2059,12 @@ function renderAdminBody() {
     });
 
     document.getElementById('qz-next-part-btn').addEventListener('click', () => {
+      if (!parts.length) return;
+      saveZoomFields(false);
+      if (state.data.liveConfig.activeSessionId !== 'auto') {
+        const activeNow = getActiveSession();
+        if (activeNow) state.data.liveConfig.activeSessionId = activeNow.id;
+      }
       const nextIdx = (Number(partSel.value) + 1) % parts.length;
       state.data.liveConfig.activePartIndex = nextIdx;
       state.data.liveConfig.mode = 'live';
@@ -1358,8 +2127,28 @@ function renderAdminBody() {
           <textarea class="input-control" id="adm-sess-agenda" style="min-height: 115px;">${escapeHtml(formatPairsToText(current.agenda, 'time', 'topic'))}</textarea>
         </div>
         <div class="form-field full">
-          <label for="adm-sess-replay">Ders Tekrarı Video Linki (YouTube, Vimeo, Google Drive veya MP4)</label>
-          <input class="input-control" id="adm-sess-replay" value="${escapeAttr(current.replayUrl || '')}" placeholder="https://www.youtube.com/watch?v=..." />
+          <label for="adm-sess-replay">Ders Tekrarı Video Linki — Tek Birleştirilmiş Kayıt (YouTube, Drive, Vimeo veya MP4)</label>
+          <input class="input-control" id="adm-sess-replay" value="${escapeAttr(current.replayUrl || '')}" placeholder="https://youtu.be/... veya https://www.youtube.com/watch?v=..." />
+        </div>
+        <div class="form-field full">
+          <label>Opsiyonel 3 Parçalı Kayıt Linkleri (3 × 40 Dk Ayrı Zoom Kaydı Varsa)</label>
+          <div class="adm-replay-parts-grid">
+            <div class="form-field">
+              <label for="adm-ses-replay-p1">1. Parça Linki</label>
+              <input class="input-control" id="adm-ses-replay-p1" value="${escapeAttr(getReplayPartInputValue(current, 0))}" placeholder="https://youtu.be/... (Opsiyonel)" />
+            </div>
+            <div class="form-field">
+              <label for="adm-ses-replay-p2">2. Parça Linki</label>
+              <input class="input-control" id="adm-ses-replay-p2" value="${escapeAttr(getReplayPartInputValue(current, 1))}" placeholder="https://youtu.be/... (Opsiyonel)" />
+            </div>
+            <div class="form-field">
+              <label for="adm-ses-replay-p3">3. Parça Linki</label>
+              <input class="input-control" id="adm-ses-replay-p3" value="${escapeAttr(getReplayPartInputValue(current, 2))}" placeholder="https://youtu.be/... (Opsiyonel)" />
+            </div>
+          </div>
+          <span style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; display: block;">
+            Tek video yüklüyorsanız yukarıdaki ana alanı doldurmanız yeterlidir. 3 parça girerseniz öğrencilere 1. / 2. / 3. Parça sekmeleri gösterilir.
+          </span>
         </div>
         <div class="form-field">
           <label for="adm-sess-chapters">Video Zaman Damgaları (Her satır: 00:00 | Bölüm Başlığı)</label>
@@ -1370,21 +2159,23 @@ function renderAdminBody() {
           <textarea class="input-control" id="adm-sess-shortcuts" style="min-height: 95px;">${escapeHtml(formatPairsToText(current.shortcuts, 'keys', 'desc'))}</textarea>
         </div>
         <div class="form-field full">
-          <label for="adm-sess-notes">Ders Notları (Markdown destekli)</label>
+          <label for="adm-sess-notes">Ders Notları (Markdown: ##, ###, **kalın**, \`kod\`, [link](https://...) destekli)</label>
           <textarea class="input-control" id="adm-sess-notes">${escapeHtml(current.notes || '')}</textarea>
         </div>
       </div>
-      <div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" class="btn btn-primary" id="adm-save-session-btn">Ders Başlığı, Konular &amp; Notları Kaydet</button>
       </div>
     `;
 
     document.getElementById('adm-pick-session').addEventListener('change', (e) => {
+      flushActiveAdminForm(true);
       state.adminSessionId = e.target.value;
       renderAdminBody();
     });
 
     document.getElementById('adm-add-session-btn').addEventListener('click', () => {
+      flushActiveAdminForm(true);
       const nextNum = sessions.length + 1;
       const newSession = {
         id: `session-${Date.now()}`,
@@ -1418,8 +2209,14 @@ function renderAdminBody() {
 
     document.getElementById('adm-del-session-btn')?.addEventListener('click', () => {
       if (sessions.length <= 1) return;
+      const ok = window.confirm(
+        `Oturum 0${current.number} — "${current.title}" kalıcı olarak silinsin mi?`
+      );
+      if (!ok) return;
       state.data.sessions = sessions.filter((s) => s.id !== current.id);
-      state.data.sessions.forEach((s, idx) => { s.number = idx + 1; });
+      state.data.sessions.forEach((s, idx) => {
+        s.number = idx + 1;
+      });
       state.adminSessionId = state.data.sessions[0].id;
       state.selectedLessonId = state.data.sessions[0].id;
       if (state.data.liveConfig.activeSessionId === current.id) {
@@ -1432,22 +2229,13 @@ function renderAdminBody() {
     });
 
     document.getElementById('adm-save-session-btn').addEventListener('click', () => {
-      current.title = document.getElementById('adm-sess-title').value.trim() || current.title;
-      current.summary = document.getElementById('adm-sess-summary').value.trim();
-      current.date = document.getElementById('adm-sess-date').value || current.date;
-      current.durationHours = Number(document.getElementById('adm-sess-hours').value) || 2;
-      current.startTime = document.getElementById('adm-sess-start').value || current.startTime;
-      current.endTime = document.getElementById('adm-sess-end').value || current.endTime;
-      current.agenda = parseTextToPairs(document.getElementById('adm-sess-agenda').value, 'time', 'topic');
-      current.chapters = parseTextToPairs(document.getElementById('adm-sess-chapters').value, 'time', 'title');
-      current.shortcuts = parseTextToPairs(document.getElementById('adm-sess-shortcuts').value, 'keys', 'desc');
-      current.replayUrl = document.getElementById('adm-sess-replay').value.trim();
-      current.status = current.replayUrl ? 'recorded' : 'upcoming';
-      current.notes = document.getElementById('adm-sess-notes').value;
-      saveCourseData();
-      renderAll();
+      const saved = flushActiveAdminForm(true);
       renderAdminBody();
-      showToast(`Oturum 0${current.number} başarıyla güncellendi.`);
+      showToast(
+        saved
+          ? `Oturum 0${current.number} taslağa kaydedildi (Canlıya almak için GitHub'a Canlı Yayınla butonuna basın).`
+          : `Oturum 0${current.number} zaten güncel.`
+      );
     });
     return;
   }
@@ -1530,6 +2318,11 @@ function renderAdminBody() {
     document.getElementById('adm-add-asset-btn').addEventListener('click', () => {
       const title = document.getElementById('adm-asset-title').value.trim();
       if (!title) return showToast('Lütfen bir asset/uygulama adı girin.');
+      const rawUrl = document.getElementById('adm-asset-url').value.trim();
+      const safeUrl = rawUrl ? sanitizeHttpUrl(rawUrl) : '';
+      if (rawUrl && !safeUrl) {
+        return showToast('Lütfen https:// ile başlayan geçerli bir indirme linki girin.');
+      }
       state.data.assets.unshift({
         id: `asset-${Date.now()}`,
         title,
@@ -1540,7 +2333,7 @@ function renderAdminBody() {
         size: document.getElementById('adm-asset-size').value.trim() || 'Bağlantı',
         platform: 'Tüm Sistemler',
         description: document.getElementById('adm-asset-desc').value.trim() || 'Eğitmen tarafından paylaşılan ders kaynağı.',
-        url: document.getElementById('adm-asset-url').value.trim() || '#egitmen-link-ekle',
+        url: safeUrl || '#egitmen-link-ekle',
         buttonLabel: 'İndir / Aç'
       });
       saveCourseData();
@@ -1565,10 +2358,10 @@ function renderAdminBody() {
   body.innerHTML = `
     <div class="panel-card" style="padding: 16px; background: var(--bg-elevated);">
       <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 8px; color: var(--accent-amber);">
-        Tek Tıkla GitHub'a Canlı Yayınla (Site Üzerinden Direkt Güncelleme)
+        Tek Tıkla GitHub'a Canlı Yayınla (git pull / push Gerekmeden Direkt Güncelleme)
       </div>
       <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--text-secondary);">
-        Bu site GitHub Pages üzerinde çalıştığı için yaptığınız değişikliklerin <strong>tüm öğrencilerde</strong> görünmesi için <code>course-data.json</code> dosyasının GitHub'a kaydedilmesi gerekir. Aşağıya sadece <code>${GITHUB_REPO}</code> reposuna <em>Contents: Read &amp; Write</em> yetkili bir <strong>GitHub Fine-Grained Token</strong> eklerseniz (sadece bu tarayıcıda saklanır, JSON'a yazılmaz) tek tıkla doğrudan siteden yayınlayabilirsiniz.
+        Bu site GitHub Pages üzerinde çalıştığı için yaptığınız değişikliklerin <strong>tüm öğrencilerde</strong> görünmesi için <code>course-data.json</code> dosyasının GitHub'a kaydedilmesi gerekir. Aşağıya sadece <code>${GITHUB_REPO}</code> reposuna <em>Contents: Read &amp; Write</em> yetkili bir <strong>GitHub Fine-Grained Token</strong> eklerseniz (sadece bu tarayıcıda saklanır, JSON'a yazılmaz) herhangi bir sekmeden tek tıkla canlı yayınlayabilirsiniz.
       </p>
       <div class="form-grid">
         <div class="form-field full">
@@ -1623,11 +2416,13 @@ function renderAdminBody() {
       localStorage.removeItem(GITHUB_TOKEN_KEY);
       showToast('GitHub Token bu tarayıcıdan silindi.');
     }
+    updateAdminDraftBadge();
   });
 
   document.getElementById('adm-publish-now-btn').addEventListener('click', async () => {
     const t = document.getElementById('adm-gh-token').value.trim();
     if (t) localStorage.setItem(GITHUB_TOKEN_KEY, t);
+    updateAdminDraftBadge();
     await publishCourseDataToGitHub('Update course-data.json from Instructor Panel');
   });
 
@@ -1642,10 +2437,14 @@ function renderAdminBody() {
     setAdminAuthenticated(newHash);
     document.getElementById('adm-new-pass1').value = '';
     document.getElementById('adm-new-pass2').value = '';
-    showToast('Eğitmen parolası güncellendi! Yayınlamak için course-data.json dosyasını indirip GitHub\'a yükleyin.');
+    showToast("Eğitmen parolası güncellendi! Yayınlamak için GitHub'a Canlı Yayınla butonuna basın.");
   });
 
-  document.getElementById('adm-export-json-btn').addEventListener('click', exportCourseDataJson);
+  document.getElementById('adm-export-json-btn').addEventListener('click', () => {
+    flushActiveAdminForm(true);
+    exportCourseDataJson();
+  });
+
   document.getElementById('adm-copy-live-json-btn').addEventListener('click', () => {
     const snippet = JSON.stringify({ liveConfig: state.data.liveConfig }, null, 2);
     navigator.clipboard?.writeText(snippet);
@@ -1671,11 +2470,12 @@ function renderAdminBody() {
     reader.readAsText(file);
   });
 
-  document.getElementById('adm-reset-btn').addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_DATA_KEY);
-    state.data = structuredClone(state.baseData);
+  document.getElementById('adm-reset-btn').addEventListener('click', async () => {
+    clearLocalDraftStorage();
+    await loadCourseData(true);
     renderAll();
-    showToast('Varsayılan verilere dönüldü.');
+    renderAdminBody();
+    showToast('Canlı GitHub verisine sıfırlandı.');
   });
 }
 
@@ -1692,7 +2492,10 @@ function downloadMarkdownNotes(session) {
   const shortcuts = (session.shortcuts || []).length
     ? `\n\n## UE5 Kısayollar\n` + session.shortcuts.map((s) => `- \`${s.keys}\`: ${s.desc}`).join('\n')
     : '';
-  triggerDownload(new Blob([header + (session.notes || '') + shortcuts], { type: 'text/markdown;charset=utf-8' }), `IBU-BSTK-UE5-Ders-0${session.number}.md`);
+  triggerDownload(
+    new Blob([header + (session.notes || '') + shortcuts], { type: 'text/markdown;charset=utf-8' }),
+    `IBU-BSTK-UE5-Ders-0${session.number}.md`
+  );
   showToast('Ders notları (.md) indirildi.');
 }
 
@@ -1706,8 +2509,8 @@ function downloadIcsCalendar(session) {
     'PRODID:-//IBU-BSTK//UE5-101//TR',
     'BEGIN:VEVENT',
     `SUMMARY:İBÜ BSTK UE5 101 - Ders 0${session.number}: ${session.title}`,
-    `DTSTART:${dtStart}`,
-    `DTEND:${dtEnd}`,
+    `DTSTART;TZID=Europe/Istanbul:${dtStart}`,
+    `DTEND;TZID=Europe/Istanbul:${dtEnd}`,
     `DESCRIPTION:${session.summary} | Eğitmenler: Tuncay Sevindik & Mehmet Çağlar | Zoom: ${activePart.url}`,
     `LOCATION:${activePart.url}`,
     'END:VEVENT',
@@ -1728,44 +2531,135 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function sanitizeHttpUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 function renderSimpleMarkdown(md) {
-  const lines = md.split('\n');
+  const lines = String(md || '').split('\n');
   let html = '';
   let inUl = false;
   let inOl = false;
   const closeLists = () => {
-    if (inUl) { html += '</ul>'; inUl = false; }
-    if (inOl) { html += '</ol>'; inOl = false; }
+    if (inUl) {
+      html += '</ul>';
+      inUl = false;
+    }
+    if (inOl) {
+      html += '</ol>';
+      inOl = false;
+    }
   };
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line) { closeLists(); continue; }
-    if (line.startsWith('### ')) { closeLists(); html += `<h3>${formatInlineMd(line.slice(4))}</h3>`; }
-    else if (line.startsWith('## ')) { closeLists(); html += `<h2>${formatInlineMd(line.slice(3))}</h2>`; }
-    else if (line.startsWith('> ')) { closeLists(); html += `<blockquote>${formatInlineMd(line.slice(2))}</blockquote>`; }
-    else if (line.startsWith('- ')) {
-      if (inOl) { html += '</ol>'; inOl = false; }
-      if (!inUl) { html += '<ul>'; inUl = true; }
+    if (!line) {
+      closeLists();
+      continue;
+    }
+    if (line.startsWith('### ')) {
+      closeLists();
+      html += `<h3>${formatInlineMd(line.slice(4))}</h3>`;
+    } else if (line.startsWith('## ')) {
+      closeLists();
+      html += `<h2>${formatInlineMd(line.slice(3))}</h2>`;
+    } else if (line.startsWith('> ')) {
+      closeLists();
+      html += `<blockquote>${formatInlineMd(line.slice(2))}</blockquote>`;
+    } else if (line.startsWith('- ')) {
+      if (inOl) {
+        html += '</ol>';
+        inOl = false;
+      }
+      if (!inUl) {
+        html += '<ul>';
+        inUl = true;
+      }
       html += `<li>${formatInlineMd(line.slice(2))}</li>`;
     } else if (/^\d+\.\s/.test(line)) {
-      if (inUl) { html += '</ul>'; inUl = false; }
-      if (!inOl) { html += '<ol>'; inOl = true; }
+      if (inUl) {
+        html += '</ul>';
+        inUl = false;
+      }
+      if (!inOl) {
+        html += '<ol>';
+        inOl = true;
+      }
       html += `<li>${formatInlineMd(line.replace(/^\d+\.\s/, ''))}</li>`;
-    } else { closeLists(); html += `<p>${formatInlineMd(line)}</p>`; }
+    } else {
+      closeLists();
+      html += `<p>${formatInlineMd(line)}</p>`;
+    }
   }
   closeLists();
   return html;
 }
 
 function formatInlineMd(text) {
-  return escapeHtml(text)
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const tokens = [];
+  const stash = (htmlSnippet) => {
+    const key = `\u0000MDTOK${tokens.length}\u0000`;
+    tokens.push(htmlSnippet);
+    return key;
+  };
+  const restore = (str) => {
+    let prev = str;
+    for (let pass = 0; pass < 4; pass++) {
+      const next = prev.replace(/\u0000MDTOK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] || '');
+      if (next === prev) break;
+      prev = next;
+    }
+    return prev;
+  };
+
+  // Strip NUL bytes from untrusted input so placeholders cannot be forged
+  const sanitizedInput = String(text || '').replace(/\u0000/g, '');
+
+  // 1. Stash inline code spans first so URLs/markup inside backticks stay literal
+  let out = sanitizedInput.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
+
+  // 2. Stash Markdown links [label](https://...) with strict http(s) validation
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (full, label, rawUrl) => {
+    const cleanUrl = sanitizeHttpUrl(rawUrl);
+    if (!cleanUrl) return full;
+    const safeLabel = restore(escapeHtml(label).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'));
+    return stash(`<a href="${escapeAttr(cleanUrl)}" target="_blank" rel="noopener noreferrer">${safeLabel}</a>`);
+  });
+
+  // 3. Stash bare https?:// URLs (preserving trailing punctuation outside the link)
+  out = out.replace(/https?:\/\/[^\s<>"'\u0000]+/g, (rawMatch) => {
+    const trimmed = rawMatch.replace(/[.,;:!?)]+$/, '');
+    const trailing = rawMatch.slice(trimmed.length);
+    const cleanUrl = sanitizeHttpUrl(trimmed);
+    if (!cleanUrl) return rawMatch;
+    return stash(`<a href="${escapeAttr(cleanUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(trimmed)}</a>`) + trailing;
+  });
+
+  // 4. Escape all remaining text & apply bold formatting
+  out = escapeHtml(out).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  // 5. Restore stashed safe HTML tokens
+  return restore(out);
 }
 
 function getSessionBadge(session, isLive) {
   if (isLive) return '<span class="badge badge-live">● Canlı</span>';
-  if (session.replayUrl || session.status === 'recorded') return '<span class="badge badge-recorded">Kayıt Yayında</span>';
+  if (hasSessionReplay(session) || session.status === 'recorded') {
+    return '<span class="badge badge-recorded">Kayıt Yayında</span>';
+  }
+  const { end } = getSessionBounds(session);
+  if (!Number.isNaN(end) && Date.now() > end) {
+    return '<span class="badge badge-muted">Tamamlandı</span>';
+  }
   return '<span class="badge badge-upcoming">Planlandı</span>';
 }
 
@@ -1773,21 +2667,53 @@ function formatDateTr(isoDate) {
   if (!isoDate) return '';
   const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-  const d = new Date(`${isoDate}T12:00:00`);
+  const parts = String(isoDate).split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return isoDate;
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
   if (Number.isNaN(d.getTime())) return isoDate;
-  return `${d.getDate()} ${months[d.getMonth()]} ${days[d.getDay()]}`;
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${days[d.getUTCDay()]}`;
 }
 
 function extractYouTubeId(url) {
-  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  return m ? m[1] : null;
+  const cleanUrl = sanitizeHttpUrl(url);
+  if (!cleanUrl) return null;
+  let u;
+  try {
+    u = new URL(cleanUrl);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname;
+  let candidate = '';
+
+  if (host === 'youtu.be' || host === 'www.youtu.be') {
+    candidate = path.replace(/^\/+/, '').split('/')[0];
+  } else if (/(^|\.)youtube\.com$/i.test(host) || /(^|\.)youtube-nocookie\.com$/i.test(host)) {
+    if (host === 'studio.youtube.com') {
+      const m = path.match(/^\/video\/([a-zA-Z0-9_-]{11})(?:\/|$)/);
+      candidate = m ? m[1] : '';
+    } else if (/^\/watch\/?$/i.test(path)) {
+      candidate = u.searchParams.get('v') || '';
+    } else {
+      const m = path.match(/^\/(?:embed|live|shorts|v)\/([a-zA-Z0-9_-]{11})(?:\/|$)/i);
+      candidate = m ? m[1] : '';
+    }
+  }
+
+  return /^[a-zA-Z0-9_-]{11}$/.test(candidate) ? candidate : null;
 }
 
 function parseTimeToSeconds(str) {
-  const parts = str.split(':').map(Number);
+  const raw = String(str || '').trim();
+  if (!raw) return null;
+  const rawParts = raw.split(':').map((p) => p.trim());
+  if (rawParts.length < 2 || rawParts.length > 3 || rawParts.some((p) => !/^\d+$/.test(p))) {
+    return null;
+  }
+  const parts = rawParts.map(Number);
   if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-  if (parts.length === 2) return parts[0] * 60 + parts[1];
-  return 0;
+  return parts[0] * 60 + parts[1];
 }
 
 function escapeHtml(str) {
