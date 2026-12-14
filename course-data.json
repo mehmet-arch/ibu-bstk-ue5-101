@@ -180,7 +180,7 @@
       "startTime": "18:00",
       "endTime": "20:00",
       "durationHours": 2,
-      "status": "upcoming",
+      "status": "recorded",
       "summary": "Görsel programlama mantığı, değişkenler (Integer, Float, Boolean), olaylar (BeginPlay, ActorBeginOverlap) ve karar yapıları (Branch / If-Else).",
       "agenda": [
         {
@@ -245,6 +245,29 @@
       "notes": "## 2. Oturum — Blueprint Temelleri\n\n### Ders Konusu\nGörsel programlama mantığı, değişkenler (**Integer**, **Float**, **Boolean**), olaylar (**BeginPlay**, **ActorBeginOverlap**) ve karar yapıları (**Branch / If-Else**).\n\n### Temel Değişken Türleri\n- **Boolean (Kırmızı)**: `True / False` mantıksal durumlar (ör: `KapıAçıkMı?`).\n- **Integer (Camgöbeği)**: Tam sayılar (ör: `Skor`, `AnahtarSayısı`).\n- **Float (Yeşil)**: Ondalıklı sayılar (ör: `KapıYüksekliği`, `Hız`, `Can`).\n\n### Sensörlü Kapı Akışı (`BP_SensorDoor`)\n1. **Components**: `DefaultSceneRoot` → `StaticMesh (Door)` + `BoxCollision (Sensor)`\n2. **Overlap Olayı**: `OnComponentBeginOverlap` → `Timeline` (`Play`) → `SetRelativeLocation` (Z ekseninde yukarı açılma).\n3. **Uzaklaşma**: `OnComponentEndOverlap` → `Timeline` (`Reverse`) ile kapı yumuşakça kapanır.\n\n> **Uygulama Örneği:** Karakter yaklaştığında otomatik olarak yukarı açılan ve uzaklaşınca kapanan sensörlü bir kapı (veya ileri-geri giden hareketli platform) yapıyoruz.",
       "assetIds": [
         "asset-bp-kit"
+      ],
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Değişkenler (Integer, Float, Boolean)",
+          "url": "https://youtu.be/nT7J-ee-9_k"
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "BeginPlay, ActorBeginOverlap ve Branch (If-Else)",
+          "url": "https://youtu.be/puhsmgCargk"
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Sensörlü Otomatik Kapı / Hareketli Platform Uygulaması",
+          "url": "https://youtu.be/mLVJ-naPUus"
+        }
       ]
     },
     {
