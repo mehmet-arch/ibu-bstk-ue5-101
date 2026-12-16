@@ -278,7 +278,7 @@
       "startTime": "18:00",
       "endTime": "20:00",
       "durationHours": 2,
-      "status": "upcoming",
+      "status": "recorded",
       "summary": "Third Person Character yapısını inceleme, çarpışma (Collision) ayarları ve Blueprint'ler arası iletişim (Cast To mantığı).",
       "agenda": [
         {
@@ -339,6 +339,29 @@
       "notes": "## 3. Oturum — Karakter ve Etkileşim\n\n### Ders Konusu\n**Third Person Character** yapısını inceleme, çarpışma (**Collision**) ayarları ve Blueprint'ler arası iletişim (**Cast To** mantığı).\n\n### Collision Temelleri\n- **Block**: Fiziksel engel (karakter geçemez — duvarlar, zeminler).\n- **Overlap**: İçinden geçilebilir ama temas olayı tetiklenir (altın, tuzak, sensör).\n- **Ignore**: Çarpışma tamamen yok sayılır.\n\n### Toplanabilir Altın (`BP_Coin`) & Tuzak Zemini (`BP_Trap`)\n- **BP_Coin**: `RotatingMovement` bileşeni ile kendi ekseninde döner. `OnActorBeginOverlap` → `Cast to BP_ThirdPersonCharacter` → `Score + 1` → `DestroyActor`.\n- **BP_Trap**: Karakter temas ettiğinde `Cast to BP_ThirdPersonCharacter` → `Health - 25` (Clamp ile `0` ile `100` arasında tutulur).\n\n> **Uygulama Örneği:** Karakter dokunduğunda yok olup puan kazandıran dönen bir altın/coin objesi ve temas edildiğinde karakterin canını azaltan bir tuzak zemini oluşturuyoruz.",
       "assetIds": [
         "asset-bp-kit"
+      ],
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Third Person Character Yapısı ve Değişkenler",
+          "url": "https://youtu.be/vBph3bP6z3w"
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Collision Presets ve Cast To Mantığı",
+          "url": "https://youtu.be/s_OjL76WK_k"
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Dönen Altın (Coin) ve Tuzak Zemini Uygulaması",
+          "url": "https://youtu.be/Sg_24qt0u5o"
+        }
       ]
     },
     {
