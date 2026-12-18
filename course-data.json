@@ -372,7 +372,7 @@
       "startTime": "18:00",
       "endTime": "20:00",
       "durationHours": 2,
-      "status": "upcoming",
+      "status": "recorded",
       "summary": "Widget Blueprint oluşturma, ekrana arayüz yansıtma (Add to Viewport) ve oyun içi verileri ekrana bağlama (Binding).",
       "agenda": [
         {
@@ -429,6 +429,29 @@
       "notes": "## 4. Oturum — Oyun Arayüzü (UMG / UI)\n\n### Ders Konusu\n**Widget Blueprint** oluşturma, ekrana arayüz yansıtma (**Add to Viewport**) ve oyun içi verileri ekrana bağlama (**Binding**).\n\n### HUD Kurulumu (`WBP_HUD`)\n1. `Content Drawer → Sağ Tık → User Interface → Widget Blueprint` oluşturun.\n2. Sol üst köşeye sabitlenen (`Anchor: Top-Left`) **Progress Bar** (Can Barı) ve sağ üst köşeye **Text** (Skor Sayacı) yerleştirin.\n3. `BP_ThirdPersonCharacter → Event BeginPlay` içinde `Create Widget (WBP_HUD)` → `Add to Viewport` çağırın.\n4. Progress Bar `Percent` değerini `Health / MaxHealth` (0.0 – 1.0 aralığı) olarak bağlayın.\n\n### Kazandın / Tekrar Oyna Ekranı (`WBP_GameOver`)\n- Menü açıldığında `Get Player Controller → Set Show Mouse Cursor (True)` ve `Set Input Mode UI Only` ayarlayın.\n- **Tekrar Oyna** butonunun `OnClicked` olayında `Open Level (by Name)` ile mevcut sahneyi yeniden başlatın.\n\n> **Uygulama Örneği:** Ekranın üst köşesinde anlık güncellenen skor sayacı, can barı (Progress Bar) ve oyun bittiğinde ekrana gelen \"Kazandın / Tekrar Oyna\" menüsü tasarlıyoruz.",
       "assetIds": [
         "asset-ui-kit"
+      ],
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Widget Blueprint ve Anchor (Hizalama) Mantığı",
+          "url": "https://youtu.be/Lp6-3h8xUz8"
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Add to Viewport, Can Barı ve Skor Binding",
+          "url": "https://youtu.be/1pkmxUYNcpc"
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Kazandın / Tekrar Oyna Menüsü ve Fare İmleci",
+          "url": "https://youtu.be/wONpjjl4B1Y"
+        }
       ]
     },
     {
