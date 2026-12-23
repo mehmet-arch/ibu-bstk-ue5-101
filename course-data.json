@@ -558,7 +558,7 @@
       "startTime": "18:00",
       "endTime": "20:00",
       "durationHours": 2,
-      "status": "upcoming",
+      "status": "recorded",
       "summary": "Bölümler arası geçiş (Open Level), temel hata ayıklama (Print String / Debugging) ve oyunu dışa aktarma (Packaging).",
       "agenda": [
         {
@@ -619,6 +619,29 @@
       "notes": "## 6. Oturum — Tamamlama ve Paketleme\n\n### Ders Konusu\nBölümler arası geçiş (**Open Level**), temel hata ayıklama (**Print String / Debugging**) ve oyunu dışa aktarma (**Packaging**).\n\n### Bitiş Çizgisi / Bölüm Geçiş Kapısı (`BP_FinishGate`)\n- Karakter bitiş kapısına temas ettiğinde (`OnComponentBeginOverlap` → `Cast to BP_ThirdPersonCharacter`):\n  - 2. bölüme geçmek için `Open Level (by Name)` → `Level_02` (harita adının birebir aynı olduğuna dikkat edin)\n  - Veya tüm altınlar toplandıysa `WBP_Victory` zafer ekranını açın.\n\n### Temel Hata Ayıklama (Debugging)\n- Bir Blueprint çalışmıyorsa şüpheli pine `Print String` bağlayarak olayın tetiklenip tetiklenmediğini ekranın sol üstünden doğrulayın.\n- Canlı akışı izlemek için Blueprint penceresinde üstten `Debug Filter` olarak sahnedeki aktörü seçin.\n\n### Bağımsız `.exe` Olarak Paketleme (Packaging)\n1. `Project Settings → Project → Maps & Modes` altından **Game Default Map** olarak başlangıç haritanızı seçin.\n2. `Project Settings → Packaging → List of maps to include in a packaged build` bölümüne tüm bölümlerinizi ekleyin.\n3. Üst menüden `Platforms → Windows → Package Project` seçeneğiyle hedef klasörü seçin.\n\n> **Uygulama Örneği:** Bitiş çizgisine ulaşınca 2. bölüme (veya zafer ekranına) geçen bir kapı yapıp, tamamlanan oyunu bilgisayarda bağımsız çalışacak `.exe` dosyası olarak paketliyoruz.",
       "assetIds": [
         "asset-packaging-guide"
+      ],
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "1.ders",
+          "url": "https://youtu.be/cX1bxnYVkL8"
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "2.ders",
+          "url": "https://youtu.be/PRozRwQJux4"
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "3.ders",
+          "url": "https://youtu.be/BViUxkpNJn4"
+        }
       ]
     }
   ],
