@@ -462,7 +462,7 @@
       "startTime": "18:00",
       "endTime": "20:00",
       "durationHours": 2,
-      "status": "upcoming",
+      "status": "recorded",
       "summary": "Temel Materyal (Material) mantığı, Niagara parçacık efektleri, ses tetikleme (Play Sound) ve Fab üzerinden ücretsiz 3D model içe aktarma.",
       "agenda": [
         {
@@ -525,6 +525,29 @@
         "asset-fab",
         "asset-sfx-vfx",
         "asset-env-pack"
+      ],
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Parlak Altın Materyali (PBR Material Editor)",
+          "url": "https://youtu.be/pitmpCoruq0"
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:25",
+          "title": "Çın Sesi (Play Sound) ve Kıvılcım Efekti (Niagara)",
+          "url": "https://youtu.be/4w1NGNZ-GWg"
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "19:30 – 20:00",
+          "title": "Fab Üzerinden 3D Çevre Assetleri İçe Aktarma",
+          "url": "https://youtu.be/W1tkjZWc2pE"
+        }
       ]
     },
     {
