@@ -17,23 +17,23 @@
         "tag": "Kulüp Eğitmeni"
       }
     ],
-    "totalHours": 12,
-    "sessionCount": 6,
+    "totalHours": 13,
+    "sessionCount": 7,
     "sessionHours": 2,
     "startDate": "2026-12-11",
-    "announcement": "11–23 Aralık tarihleri arasında 6 oturum (18:00–20:00) sürecek İBÜ BSTK UE5 101 eğitiminde sıfırdan oynanabilir bir 3D oyun geliştirip .exe olarak paketliyoruz. Derse gelmeden önce Assetler & Kurulum sekmesindeki zorunlu yazılımları kurmayı unutmayın."
+    "announcement": "6 oturumluk ana eğitimi tamamladık! Ek Ders (25 Aralık Cuma, 18:00–19:00): Oyun Fikri ve Senaryo Oluşturma. Tüm ders kayıtlarına Tekrarlar & Notlar sekmesinden ulaşabilirsiniz."
   },
   "adminAuth": {
     "passwordHash": "85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5"
   },
   "liveConfig": {
-    "mode": "live",
-    "activeSessionId": "session-1",
-    "activePartIndex": 2,
+    "mode": "upcoming",
+    "activeSessionId": "session-7",
+    "activePartIndex": 0,
     "platform": "zoom",
     "autoRefreshSeconds": 20,
     "remoteLiveJsonUrl": "",
-    "liveNote": "Zoom ücretsiz hesap 40 dakika sınırı nedeniyle her 2 saatlik ders 3 parça halinde yapılır. Oturum kapandığında 5 dakika içinde aşağıdaki sıradaki parça linkine geçebilirsiniz.",
+    "liveNote": "25 Aralık Cuma (18:00–19:00) 1 saatlik ek dersimiz Zoom ücretsiz hesap 40 dakika sınırı nedeniyle 2 parça halinde yapılacaktır. Oturum kapandığında 5 dakika içinde 2. parçaya geçebilirsiniz.",
     "zoomParts": [
       {
         "part": 1,
@@ -641,6 +641,82 @@
           "timeRange": "19:30 – 20:00",
           "title": "3.ders",
           "url": "https://youtu.be/BViUxkpNJn4"
+        }
+      ]
+    },
+    {
+      "id": "session-7",
+      "number": 7,
+      "title": "Ek Ders — Oyun Fikri ve Senaryo Oluşturma",
+      "date": "2026-12-25",
+      "startTime": "18:00",
+      "endTime": "19:00",
+      "durationHours": 1,
+      "status": "upcoming",
+      "summary": "Oyun fikri geliştirme, temel oyun döngüsü (Core Loop), hikâye ve senaryo kurgusu, seviye akışı ve tek sayfalık Oyun Tasarım Dokümanı (GDD) oluşturma.",
+      "agenda": [
+        {
+          "time": "18:00",
+          "topic": "1. Parça (40 dk): Oyun fikri bulma, hedef kitle, Core Loop (temel oyun döngüsü), dünya ve senaryo kurgusu"
+        },
+        {
+          "time": "18:40",
+          "topic": "Zoom Bağlantı Geçişi (5 dk mola)"
+        },
+        {
+          "time": "18:45",
+          "topic": "2. Parça (15 dk): Uygulama — Örnek bir oyun fikrini tek sayfalık GDD ve bölüm akışına dönüştürme + Soru-Cevap"
+        }
+      ],
+      "replayUrl": "",
+      "replayDuration": "01:00:00",
+      "chapters": [
+        {
+          "time": "00:00",
+          "title": "1. Parça: Oyun Fikri, Core Loop ve Senaryo Kurgusu"
+        },
+        {
+          "time": "40:00",
+          "title": "2. Parça: Tek Sayfalık GDD Uygulaması ve Soru-Cevap"
+        }
+      ],
+      "shortcuts": [
+        {
+          "keys": "Core Loop",
+          "desc": "Oyuncunun her 30 saniyede tekrarladığı ana eylem–ödül–ilerleme döngüsü"
+        },
+        {
+          "keys": "1-Page GDD",
+          "desc": "Tek sayfada oyun özeti: Konsept, Hedef, Mekanikler, Hikâye ve Kapsam"
+        },
+        {
+          "keys": "Kapsam (Scope)",
+          "desc": "İlk oyunda küçük ve bitirilebilir hedef seç — önce çalışan prototip!"
+        }
+      ],
+      "notes": "## 7. Oturum (Ek Ders) — Oyun Fikri ve Senaryo Oluşturma\n\n### Ders Konusu\n6 oturumluk UE5 teknik eğitimini tamamladıktan sonra, kendi oyununuzu sıfırdan planlayabilmeniz için **oyun fikri geliştirme**, **temel oyun döngüsü (Core Loop)**, **hikâye/senaryo kurgusu** ve **tek sayfalık Oyun Tasarım Dokümanı (1-Page GDD)** hazırlama.\n\n### İyi Bir Oyun Fikrinin 4 Temeli\n1. **Tek Cümlelik Özet (Elevator Pitch):** Oyununuzu 1 cümlede anlatabiliyor musunuz?\n2. **Core Loop (Temel Döngü):** Oyuncu sürekli ne yapar? (Örn. *Keşfet → Altın/İpucu Topla → Tuzaktan Kaç → Yeni Kapıyı Aç*)\n3. **Senaryo ve Atmosfer:** Oyuncu *kim*, *nerede* ve *neden* bunu yapıyor?\n4. **Gerçekçi Kapsam (Scope):** İlk projede 50 saatlik açık dünya yerine, 5–10 dakikada biten ama cilalı tek bir deneyim hedefleyin.\n\n> **Uygulama:** Derste birlikte sıfırdan bir oyun fikri seçip karakter motivasyonunu, 3 aşamalı senaryo akışını ve UE5'te hangi Blueprint mekanikleriyle kurulacağını tek sayfada planlayacağız.",
+      "assetIds": [],
+      "replayParts": [
+        {
+          "part": 1,
+          "label": "1. Parça",
+          "timeRange": "18:00 – 18:40",
+          "title": "Oyun Fikri, Core Loop ve Senaryo Kurgusu",
+          "url": ""
+        },
+        {
+          "part": 2,
+          "label": "2. Parça",
+          "timeRange": "18:45 – 19:00",
+          "title": "Tek Sayfalık GDD Uygulaması ve Soru-Cevap",
+          "url": ""
+        },
+        {
+          "part": 3,
+          "label": "3. Parça",
+          "timeRange": "Opsiyonel",
+          "title": "Ek Kayıt (Opsiyonel)",
+          "url": ""
         }
       ]
     }
