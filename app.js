@@ -824,7 +824,7 @@ function renderLiveView() {
 
         <div class="stage-bottom">
           <div>
-            <div class="stage-session-label">Oturum 0${session.number} / 0${state.data.sessions.length} · ${session.durationHours} Saat (3 × 40 Dk Zoom Parçası)</div>
+            <div class="stage-session-label">Oturum 0${session.number} / 0${state.data.sessions.length} · ${session.durationHours} Saat (${Number(session.durationHours) <= 1 ? '2 Zoom Parçası · 40 dk sınır' : '3 × 40 Dk Zoom Parçası'})</div>
             <h2 class="stage-title">${escapeHtml(session.title)}</h2>
           </div>
 
