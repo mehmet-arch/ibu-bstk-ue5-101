@@ -260,6 +260,46 @@
   </div>
 
   <!-- ====================================================================
+       POSTPONEMENT NOTICE MODAL (7. DERS ERTELEME DUYURUSU)
+       ==================================================================== -->
+  <div class="modal-backdrop" id="postponement-modal" role="dialog" aria-modal="true" aria-labelledby="postpone-modal-title">
+    <div class="modal-dialog postpone-dialog">
+      <div class="modal-header postpone-header">
+        <div class="postpone-title-group">
+          <span class="postpone-badge" id="postpone-badge">Önemli Ders Duyurusu</span>
+          <h2 id="postpone-modal-title">7. Ders Pazartesiye Ertelendi</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-postpone-btn" aria-label="Duyuruyu kapat">✕</button>
+      </div>
+      <div class="modal-body postpone-body">
+        <div class="postpone-session-name" id="postpone-session-label">
+          7. Oturum (Ek Ders) — Oyun Fikri ve Senaryo Oluşturma
+        </div>
+
+        <div class="postpone-schedule-compare">
+          <div class="postpone-date-box postpone-date-old">
+            <span class="postpone-date-kicker">Eski Tarih (İptal / Ertelendi)</span>
+            <strong id="postpone-old-date">25 Aralık 2026 Cuma · 18:00 – 19:00</strong>
+          </div>
+          <div class="postpone-arrow" aria-hidden="true">↓</div>
+          <div class="postpone-date-box postpone-date-new">
+            <span class="postpone-date-kicker">Yeni Ders Tarihi</span>
+            <strong id="postpone-new-date">28 Aralık 2026 Pazartesi · 18:00 – 19:00</strong>
+          </div>
+        </div>
+
+        <p class="postpone-message" id="postpone-message">
+          25 Aralık Cuma günü yapılması planlanan 7. oturum (Ek Ders), gelecek hafta 28 Aralık 2026 Pazartesi saat 18:00–19:00 tarihine ertelenmiştir.
+        </p>
+
+        <div class="postpone-actions">
+          <button type="button" class="btn btn-primary" id="confirm-postpone-btn">Anladım, Tamam</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
        INSTRUCTOR ADMIN PANEL MODAL
        ==================================================================== -->
   <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">

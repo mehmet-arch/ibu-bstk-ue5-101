@@ -210,11 +210,58 @@ function closeAuthModal() {
 /* ==========================================================================
    Initialization & Data Sync
    ========================================================================== */
+function maybeOpenPostponementModal() {
+  const notice = state.data?.course?.postponementNotice;
+  const modal = document.getElementById('postponement-modal');
+  if (!notice || !notice.enabled || !modal) return;
+
+  // Automatically stop showing after the postponed session ends (if session-7 exists)
+  const targetSession = (state.data?.sessions || []).find((s) => s.id === 'session-7');
+  if (targetSession) {
+    const { end } = getSessionBounds(targetSession);
+    if (!Number.isNaN(end) && Date.now() > end) return;
+  }
+
+  const dismissKey = `ibu_ue5_postpone_dismissed_${notice.id || 'default'}`;
+  try {
+    if (sessionStorage.getItem(dismissKey) === '1') return;
+  } catch {
+    // Ignore storage access errors
+  }
+
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && value) el.textContent = value;
+  };
+  setText('postpone-badge', notice.badge);
+  setText('postpone-modal-title', notice.title);
+  setText('postpone-session-label', notice.sessionLabel);
+  setText('postpone-old-date', notice.oldDateText);
+  setText('postpone-new-date', notice.newDateText);
+  setText('postpone-message', notice.message);
+
+  modal.classList.add('open');
+}
+
+function closePostponementModal() {
+  const modal = document.getElementById('postponement-modal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  const notice = state.data?.course?.postponementNotice;
+  const dismissKey = `ibu_ue5_postpone_dismissed_${notice?.id || 'default'}`;
+  try {
+    sessionStorage.setItem(dismissKey, '1');
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 async function init() {
   loadStudentChecks();
   await loadCourseData();
   bindGlobalEvents();
   renderAll();
+  maybeOpenPostponementModal();
   startCountdownTicker();
   startAutoZoomPolling();
 }
@@ -581,8 +628,16 @@ function bindGlobalEvents() {
     });
   });
 
+  // Postponement Notice Modal Events
+  document.getElementById('close-postpone-btn')?.addEventListener('click', closePostponementModal);
+  document.getElementById('confirm-postpone-btn')?.addEventListener('click', closePostponementModal);
+  document.getElementById('postponement-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'postponement-modal') closePostponementModal();
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      closePostponementModal();
       closeAuthModal();
       closeAdminModal();
     }
