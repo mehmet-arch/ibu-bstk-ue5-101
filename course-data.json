@@ -21,7 +21,17 @@
     "sessionCount": 7,
     "sessionHours": 2,
     "startDate": "2026-12-11",
-    "announcement": "6 oturumluk ana eğitimi tamamladık! Ek Ders (25 Aralık Cuma, 18:00–19:00): Oyun Fikri ve Senaryo Oluşturma. Tüm ders kayıtlarına Tekrarlar & Notlar sekmesinden ulaşabilirsiniz."
+    "announcement": "DUYURU: 7. Oturum (Ek Ders — Oyun Fikri ve Senaryo Oluşturma), 25 Aralık Cuma gününden 28 Aralık 2026 Pazartesi (18:00–19:00) tarihine ertelendi.",
+    "postponementNotice": {
+      "enabled": true,
+      "id": "session-7-postpone-2026-12-28",
+      "badge": "Önemli Ders Duyurusu",
+      "title": "7. Ders Pazartesiye Ertelendi",
+      "sessionLabel": "7. Oturum (Ek Ders) — Oyun Fikri ve Senaryo Oluşturma",
+      "oldDateText": "25 Aralık 2026 Cuma · 18:00 – 19:00",
+      "newDateText": "28 Aralık 2026 Pazartesi · 18:00 – 19:00",
+      "message": "25 Aralık Cuma günü yapılması planlanan 7. oturum (Ek Ders), gelecek hafta 28 Aralık 2026 Pazartesi saat 18:00–19:00 tarihine ertelenmiştir. Aynı Zoom bağlantısı üzerinden Pazartesi günü buluşuyoruz."
+    }
   },
   "adminAuth": {
     "passwordHash": "85ea6028ecb00b78c63ecf4a19ba9e2777195dc92e41110bad482dd00d737ea5"
@@ -33,7 +43,7 @@
     "platform": "zoom",
     "autoRefreshSeconds": 20,
     "remoteLiveJsonUrl": "",
-    "liveNote": "25 Aralık Cuma (18:00–19:00) 1 saatlik ek dersimiz Zoom ücretsiz hesap 40 dakika sınırı nedeniyle 2 parça halinde yapılacaktır. Oturum kapandığında 5 dakika içinde 2. parçaya geçebilirsiniz.",
+    "liveNote": "28 Aralık Pazartesi (18:00–19:00) tarihine ertelenen 1 saatlik 7. dersimiz Zoom ücretsiz hesap 40 dakika sınırı nedeniyle 2 parça halinde yapılacaktır. Oturum kapandığında 5 dakika içinde 2. parçaya geçebilirsiniz.",
     "zoomParts": [
       {
         "part": 1,
@@ -648,7 +658,7 @@
       "id": "session-7",
       "number": 7,
       "title": "Ek Ders — Oyun Fikri ve Senaryo Oluşturma",
-      "date": "2026-12-25",
+      "date": "2026-12-28",
       "startTime": "18:00",
       "endTime": "19:00",
       "durationHours": 1,

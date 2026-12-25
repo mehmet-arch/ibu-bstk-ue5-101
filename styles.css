@@ -1605,6 +1605,114 @@ button {
   font-weight: 700;
 }
 
+/* Postponement Notice Modal */
+.postpone-dialog {
+  max-width: 500px;
+  border-color: rgba(245, 166, 35, 0.45);
+}
+
+.postpone-header {
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(245, 166, 35, 0.14), rgba(245, 166, 35, 0.03));
+}
+
+.postpone-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.postpone-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(245, 166, 35, 0.18);
+  color: #f5b942;
+  border: 1px solid rgba(245, 166, 35, 0.42);
+}
+
+.postpone-body {
+  gap: 16px;
+}
+
+.postpone-session-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.postpone-schedule-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.postpone-date-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+}
+
+.postpone-date-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #8e96a4);
+}
+
+.postpone-date-old strong {
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
+.postpone-arrow {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f5b942;
+  line-height: 1;
+}
+
+.postpone-date-new {
+  border-color: rgba(245, 166, 35, 0.5);
+  background: rgba(245, 166, 35, 0.1);
+}
+
+.postpone-date-new .postpone-date-kicker {
+  color: #f5b942;
+}
+
+.postpone-date-new strong {
+  font-size: 15.5px;
+  color: var(--text-primary);
+}
+
+.postpone-message {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.postpone-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
 .modal-tabs {
   display: flex;
   gap: 4px;
