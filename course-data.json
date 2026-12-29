@@ -21,16 +21,16 @@
     "sessionCount": 7,
     "sessionHours": 2,
     "startDate": "2026-12-11",
-    "announcement": "DUYURU: 7. Oturum (Ek Ders — Oyun Fikri ve Senaryo Oluşturma), 28 Aralık Pazartesi gününden 30 Aralık 2026 Çarşamba (18:00–19:00) tarihine ertelendi.",
+    "announcement": "DUYURU: 7. Oturum (Ek Ders — Oyun Fikri ve Senaryo Oluşturma), 30 Aralık Çarşamba gününden 5 Ocak 2027 Salı (18:00–19:00) tarihine ertelendi.",
     "postponementNotice": {
       "enabled": true,
-      "id": "session-7-postpone-2026-12-30",
+      "id": "session-7-postpone-2027-01-05",
       "badge": "Önemli Ders Duyurusu",
-      "title": "7. Ders Çarşambaya Ertelendi",
+      "title": "7. Ders 5 Ocak Salıya Ertelendi",
       "sessionLabel": "7. Oturum (Ek Ders) — Oyun Fikri ve Senaryo Oluşturma",
-      "oldDateText": "28 Aralık 2026 Pazartesi · 18:00 – 19:00",
-      "newDateText": "30 Aralık 2026 Çarşamba · 18:00 – 19:00",
-      "message": "28 Aralık Pazartesi günü yapılması planlanan 7. oturum (Ek Ders), 30 Aralık 2026 Çarşamba saat 18:00–19:00 tarihine ertelenmiştir. Aynı Zoom bağlantısı üzerinden Çarşamba günü buluşuyoruz."
+      "oldDateText": "30 Aralık 2026 Çarşamba · 18:00 – 19:00",
+      "newDateText": "5 Ocak 2027 Salı · 18:00 – 19:00",
+      "message": "30 Aralık Çarşamba günü yapılması planlanan 7. oturum (Ek Ders), 5 Ocak 2027 Salı saat 18:00–19:00 tarihine ertelenmiştir. Aynı Zoom bağlantısı üzerinden 5 Ocak Salı günü buluşuyoruz."
     }
   },
   "adminAuth": {
@@ -43,7 +43,7 @@
     "platform": "zoom",
     "autoRefreshSeconds": 20,
     "remoteLiveJsonUrl": "",
-    "liveNote": "30 Aralık Çarşamba (18:00–19:00) tarihine ertelenen 1 saatlik 7. dersimiz Zoom ücretsiz hesap 40 dakika sınırı nedeniyle 2 parça halinde yapılacaktır. Oturum kapandığında 5 dakika içinde 2. parçaya geçebilirsiniz.",
+    "liveNote": "5 Ocak 2027 Salı (18:00–19:00) tarihine ertelenen 1 saatlik 7. dersimiz Zoom ücretsiz hesap 40 dakika sınırı nedeniyle 2 parça halinde yapılacaktır. Oturum kapandığında 5 dakika içinde 2. parçaya geçebilirsiniz.",
     "zoomParts": [
       {
         "part": 1,
@@ -658,7 +658,7 @@
       "id": "session-7",
       "number": 7,
       "title": "Ek Ders — Oyun Fikri ve Senaryo Oluşturma",
-      "date": "2026-12-30",
+      "date": "2027-01-05",
       "startTime": "18:00",
       "endTime": "19:00",
       "durationHours": 1,
